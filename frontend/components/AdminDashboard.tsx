@@ -22,6 +22,31 @@ import CouncillorsTab from "../components/CouncillorsTab";
 import EstateTab from "../components/EstateTab";
 import { ShieldAlert } from "lucide-react";
 
+// Shrink an image file in the browser to a ~1600px JPEG data URL, so push
+// broadcast photos upload small and fast.
+function scalePushImage(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const im = document.createElement("img");
+      im.onerror = () => reject(new Error("bad image"));
+      im.onload = () => {
+        let w = im.naturalWidth, h = im.naturalHeight;
+        if (w > maxDim || h > maxDim) { const sc = Math.min(maxDim / w, maxDim / h); w = Math.round(w * sc); h = Math.round(h * sc); }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const cx = canvas.getContext("2d");
+        if (!cx) { resolve(reader.result as string); return; }
+        cx.drawImage(im, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      im.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
   const [stats, setStats] = useState({
@@ -51,6 +76,7 @@ export default function AdminDashboard() {
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
   const [pushExpires, setPushExpires] = useState("");
+  const [pushImages, setPushImages] = useState<string[]>([]);
   const [pushSending, setPushSending] = useState(false);
   const [pendingReps, setPendingReps] = useState(0);
   const [metricsOpen, setMetricsOpen] = useState(false);
@@ -222,6 +248,31 @@ export default function AdminDashboard() {
               className="w-full rounded border border-border bg-background px-3 py-2"
             />
           </div>
+          <div className="space-y-1">
+            <label className="block text-sm text-muted-foreground">Photos (optional — up to 3). They appear with the message in the in-app inbox.</label>
+            {pushImages.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-1">
+                {pushImages.map((src, i) => (
+                  <div key={i} className="relative">
+                    <img src={src} alt="" className="w-16 h-16 object-cover rounded-md border border-border" />
+                    <button type="button" aria-label="Remove image" onClick={() => setPushImages((prev) => prev.filter((_, j) => j !== i))}
+                      className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-600 text-white text-xs leading-5 text-center">×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {pushImages.length < 3 && (
+              <input type="file" accept="image/*" multiple className="text-sm text-muted-foreground"
+                onChange={async (e) => {
+                  const files = e.target.files; e.currentTarget.value = "";
+                  if (!files) return;
+                  const slots = 3 - pushImages.length;
+                  for (const f of Array.from(files).slice(0, Math.max(0, slots))) {
+                    try { const u = await scalePushImage(f); setPushImages((prev) => (prev.length >= 3 ? prev : [...prev, u])); } catch { /* skip bad file */ }
+                  }
+                }} />
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
@@ -250,9 +301,9 @@ export default function AdminDashboard() {
               onClick={async () => {
                 setPushSending(true);
                 try {
-                  const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim(), body: pushBody.trim(), audience: "local", expiresAt: pushExpires ? new Date(pushExpires).toISOString() : undefined });
+                  const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim(), body: pushBody.trim(), audience: "local", expiresAt: pushExpires ? new Date(pushExpires).toISOString() : undefined, images: pushImages });
                   toast({ title: "Notification sent", description: `Delivered to ${res?.sent ?? 0} device${res?.sent === 1 ? "" : "s"}${res?.failed ? `, ${res.failed} failed` : ""}.` });
-                  setPushTitle(""); setPushBody(""); setPushExpires("");
+                  setPushTitle(""); setPushBody(""); setPushExpires(""); setPushImages([]);
                 } catch (e: any) {
                   toast({ title: "Couldn't send", description: e?.message || "Please try again.", variant: "destructive" });
                 } finally { setPushSending(false); }
@@ -390,8 +441,8 @@ export default function AdminDashboard() {
 
                 {/* Row 2: additional partner categories */}
                 <TabsList className="grid w-full h-auto! grid-cols-3 gap-1">
+                  <TabsTrigger value="retail" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Retail/Shops{catBadge("retail")}</TabsTrigger>
                   <TabsTrigger value="realestate" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Real Estate{catBadge("estate")}</TabsTrigger>
-                  <TabsTrigger value="retail" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Retail{catBadge("retail")}</TabsTrigger>
                   <TabsTrigger value="nonprofit" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">NPO / PBO{catBadge("nonprofit")}</TabsTrigger>
                 </TabsList>
 

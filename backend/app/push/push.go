@@ -17,6 +17,7 @@ import (
 	"github.com/lib/pq"
 
 	"backend_encore/app/auth"
+	"backend_encore/app/storage"
 	"backend_encore/internal/appdb"
 	"backend_encore/internal/errs"
 )
@@ -86,7 +87,8 @@ type SendRequest struct {
 	URL      string `json:"url"`      // where tapping opens; defaults to "/"
 	Audience string `json:"audience"`  // "local" (default) | "all"
 	UserID   int64  `json:"userId"`    // when > 0, send only to this user's devices
-	ExpiresAt string `json:"expiresAt"` // optional RFC3339; after this the inbox message is removed
+	ExpiresAt string   `json:"expiresAt"` // optional RFC3339; after this the inbox message is removed
+	Images    []string `json:"images"`    // up to 3 image data URLs, optional
 }
 
 type SendResponse struct {
@@ -139,9 +141,23 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 		}
 	}
 	if req.UserID == 0 && (aud == "local" || aud == "all") {
+		// Upload up to 3 attached images (data URLs); a failed image never blocks.
+		var imageURLs []string
+		for _, img := range req.Images {
+			if len(imageURLs) >= 3 {
+				break
+			}
+			img = strings.TrimSpace(img)
+			if img == "" {
+				continue
+			}
+			if u, uerr := storage.UploadPublicData(ctx, img, ""); uerr == nil && u != "" {
+				imageURLs = append(imageURLs, u)
+			}
+		}
 		_, _ = appdb.SQLDB.ExecContext(ctx,
-			`INSERT INTO notifications (title, body, url, audience, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-			title, strings.TrimSpace(req.Body), url, aud, expiresAt)
+			`INSERT INTO notifications (title, body, url, audience, expires_at, images) VALUES ($1, $2, $3, $4, $5, $6)`,
+			title, strings.TrimSpace(req.Body), url, aud, expiresAt, pq.Array(imageURLs))
 	}
 
 	q := `SELECT ps.id, ps.endpoint, ps.p256dh, ps.auth
