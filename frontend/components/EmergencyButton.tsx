@@ -29,6 +29,9 @@ const EMERGENCY_GROUPS: Group[] = [
     { number: "022 713 1815", tel: "0227131815" },
     { number: "086 007 3473", tel: "0860073473" },
   ] },
+  { cat: "Emergency Vet", sub: "Langebaan and Vredenburg", items: [
+    { number: "063 112 8693", tel: "0631128693" },
+  ] },
   { cat: "NSRI", sub: "Sea Rescue", items: [
     { label: "Station Saldanha", number: "022 714 1726", tel: "0227141726" },
     { label: "NSRI national", number: "087 094 9774", tel: "0870949774" },
