@@ -291,6 +291,10 @@ func CouncillorAlert(ctx context.Context, req *CouncillorAlertRequest) (*Council
 	rows.Close()
 	// Deliver in the background (see push.Send): the councillor's request returns
 	// at once, and a large ward won't time out. The inbox row was written above.
-	go fanout(context.Background(), title, strings.TrimSpace(req.Body), url, targets)
+	councillorImg := ""
+	if len(imageURLs) > 0 {
+		councillorImg = imageURLs[0]
+	}
+	go fanout(context.Background(), title, strings.TrimSpace(req.Body), url, councillorImg, targets)
 	return &CouncillorAlertResponse{Sent: len(targets)}, nil
 }

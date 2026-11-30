@@ -100,6 +100,7 @@ type pushPayload struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
 	URL   string `json:"url"`
+	Image string `json:"image,omitempty"`
 }
 
 type pushTarget struct {
@@ -140,21 +141,23 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 			expiresAt = &t
 		}
 	}
-	if req.UserID == 0 && (aud == "local" || aud == "all") {
-		// Upload up to 3 attached images (data URLs); a failed image never blocks.
-		var imageURLs []string
-		for _, img := range req.Images {
-			if len(imageURLs) >= 3 {
-				break
-			}
-			img = strings.TrimSpace(img)
-			if img == "" {
-				continue
-			}
-			if u, uerr := storage.UploadPublicData(ctx, img, ""); uerr == nil && u != "" {
-				imageURLs = append(imageURLs, u)
-			}
+	// Upload up to 3 attached images (data URLs) once — used for the in-app inbox
+	// (broadcasts) and as the push notification image (test + broadcast).
+	var imageURLs []string
+	for _, img := range req.Images {
+		if len(imageURLs) >= 3 {
+			break
 		}
+		img = strings.TrimSpace(img)
+		if img == "" {
+			continue
+		}
+		if u, uerr := storage.UploadPublicData(ctx, img, ""); uerr == nil && u != "" {
+			imageURLs = append(imageURLs, u)
+		}
+	}
+
+	if req.UserID == 0 && (aud == "local" || aud == "all") {
 		_, _ = appdb.SQLDB.ExecContext(ctx,
 			`INSERT INTO notifications (title, body, url, audience, expires_at, images) VALUES ($1, $2, $3, $4, $5, $6)`,
 			title, strings.TrimSpace(req.Body), url, aud, expiresAt, pq.Array(imageURLs))
@@ -200,7 +203,11 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 	// must not block or time out the request. The in-app inbox row was already
 	// written synchronously above, so recipients see the alert even before their
 	// push arrives. Best-effort: a deploy/restart mid-send stops remaining pushes.
-	go fanout(context.Background(), title, strings.TrimSpace(req.Body), url, targets)
+	pushImage := ""
+	if len(imageURLs) > 0 {
+		pushImage = imageURLs[0]
+	}
+	go fanout(context.Background(), title, strings.TrimSpace(req.Body), url, pushImage, targets)
 	return &SendResponse{Sent: len(targets), Failed: 0}, nil
 }
 
@@ -212,8 +219,8 @@ const fanoutConcurrency = 48
 // fanout delivers a web-push payload to every target concurrently and prunes
 // dead subscriptions. Returns (sent, failed). Shared by the SuperAdmin broadcast
 // and the ward-councillor scoped alerts.
-func fanout(ctx context.Context, title, body, url string, targets []pushTarget) (int, int) {
-	payload, _ := json.Marshal(pushPayload{Title: title, Body: body, URL: url})
+func fanout(ctx context.Context, title, body, url, image string, targets []pushTarget) (int, int) {
+	payload, _ := json.Marshal(pushPayload{Title: title, Body: body, URL: url, Image: image})
 	opts := &webpush.Options{
 		Subscriber:      vapidSubject(),
 		VAPIDPublicKey:  vapidPublic(),

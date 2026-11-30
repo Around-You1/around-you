@@ -65,6 +65,7 @@ self.addEventListener("push", function (event) {
     badge: "/app-icon-512.png",
     data: { url: data.url || "/" },
   };
+  if (data.image) opts.image = data.image;
   event.waitUntil(self.registration.showNotification(title, opts));
   if (navigator.setAppBadge) { try { navigator.setAppBadge(1); } catch (e) {} }
 });
