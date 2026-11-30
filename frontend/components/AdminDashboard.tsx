@@ -264,10 +264,11 @@ export default function AdminDashboard() {
             {pushImages.length < 3 && (
               <input type="file" accept="image/*" multiple className="text-sm text-muted-foreground"
                 onChange={async (e) => {
-                  const files = e.target.files; e.currentTarget.value = "";
-                  if (!files) return;
+                  const files = Array.from(e.target.files || []);
+                  e.currentTarget.value = "";
+                  if (files.length === 0) return;
                   const slots = 3 - pushImages.length;
-                  for (const f of Array.from(files).slice(0, Math.max(0, slots))) {
+                  for (const f of files.slice(0, Math.max(0, slots))) {
                     try { const u = await scalePushImage(f); setPushImages((prev) => (prev.length >= 3 ? prev : [...prev, u])); } catch { /* skip bad file */ }
                   }
                 }} />
@@ -286,7 +287,7 @@ export default function AdminDashboard() {
                     toast({ title: "Enable alerts on this device first", description: en === "denied" ? "Allow notifications for this site, then try again." : en === "unsupported" ? "This browser can't receive push here." : "Couldn't enable notifications on this device.", variant: "destructive" });
                     return;
                   }
-                  const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim() || "Test — Around You", body: pushBody.trim() || "If you can see this, push notifications are working 🎉", audience: "self" });
+                  const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim() || "Test — Around You", body: pushBody.trim() || "If you can see this, push notifications are working 🎉", audience: "self", images: pushImages });
                   toast({ title: res?.sent ? "Test sent" : "No device reached", description: res?.sent ? "Check this device for the notification." : "Allow notifications and try again." });
                 } catch (e: any) {
                   toast({ title: "Couldn't send test", description: e?.message || "Please try again.", variant: "destructive" });

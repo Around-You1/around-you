@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Phone, X, Siren } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Phone, X, Siren, Trash2 } from "lucide-react";
 
 type Item = { label?: string; number: string; tel: string };
 type Group = { cat: string; sub: string; items: Item[] };
+type MyNum = { name: string; number: string };
 
 // Curated St Helena Bay emergency numbers — the same set shown on the full-page
 // emergency guide (/emergency.html), so the in-app modal and the printable page
@@ -39,8 +40,12 @@ const EMERGENCY_GROUPS: Group[] = [
   ] },
 ];
 
+const MY_NUMBERS_KEY = "aroundYouMyNumbers";
+const telHref = (n: string) => "tel:" + n.replace(/[^0-9+]/g, "");
+
 // EmergencyButton shows a prominent red button that opens the curated St Helena
-// Bay emergency numbers (same content as the printable /emergency.html page).
+// Bay emergency numbers plus the person's own saved "My Numbers" (shared with
+// the printable /emergency.html page via localStorage).
 export default function EmergencyButton({
   postalCode,
   accommodationId,
@@ -49,8 +54,30 @@ export default function EmergencyButton({
   accommodationId?: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [myNums, setMyNums] = useState<MyNum[]>([]);
+  const [nmName, setNmName] = useState("");
+  const [nmNumber, setNmNumber] = useState("");
   void postalCode;
   void accommodationId;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(MY_NUMBERS_KEY);
+      if (raw) setMyNums(JSON.parse(raw));
+    } catch { /* ignore */ }
+  }, []);
+
+  const persist = (arr: MyNum[]) => {
+    setMyNums(arr);
+    try { localStorage.setItem(MY_NUMBERS_KEY, JSON.stringify(arr)); } catch { /* ignore */ }
+  };
+  const addNum = () => {
+    const name = nmName.trim(), number = nmNumber.trim();
+    if (!name || !number) return;
+    persist([...myNums, { name, number }]);
+    setNmName(""); setNmNumber("");
+  };
+  const delNum = (i: number) => persist(myNums.filter((_, j) => j !== i));
 
   return (
     <>
@@ -86,7 +113,7 @@ export default function EmergencyButton({
                           {it.label ? <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "#D21E1E" }}>{it.label}</div> : null}
                           <div className="text-base font-bold">{it.number}</div>
                         </div>
-                        <a href={`tel:${it.tel}`} className="flex items-center gap-1 rounded-md text-white font-bold shrink-0" style={{ background: "#D21E1E", padding: "9px 14px" }}>
+                        <a href={telHref(it.tel)} className="flex items-center gap-1 rounded-md text-white font-bold shrink-0" style={{ background: "#D21E1E", padding: "9px 14px" }}>
                           <Phone className="h-4 w-4" /> Call
                         </a>
                       </div>
@@ -94,6 +121,40 @@ export default function EmergencyButton({
                   </div>
                 </div>
               ))}
+
+              <div className="rounded-xl border p-3" style={{ borderColor: "#e6e7e4" }}>
+                <div className="mb-1">
+                  <span className="text-sm font-extrabold uppercase tracking-wide" style={{ color: "#D21E1E" }}>My Numbers</span>
+                  <span className="text-xs ml-2" style={{ color: "#6b7280" }}>your own contacts</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {myNums.map((m, i) => (
+                    <div key={i} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2" style={{ borderColor: "rgba(210,30,30,0.28)" }}>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold uppercase tracking-wide truncate" style={{ color: "#D21E1E" }}>{m.name}</div>
+                        <div className="text-base font-bold">{m.number}</div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a href={telHref(m.number)} className="flex items-center gap-1 rounded-md text-white font-bold" style={{ background: "#D21E1E", padding: "9px 14px" }}>
+                          <Phone className="h-4 w-4" /> Call
+                        </a>
+                        <button type="button" aria-label={`Remove ${m.name}`} onClick={() => delNum(i)} className="rounded-md border p-2" style={{ borderColor: "#e6e7e4", color: "#6b7280" }}>
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <input value={nmName} onChange={(e) => setNmName(e.target.value)} placeholder="Name (e.g. My Doctor)" maxLength={40}
+                      className="flex-1 min-w-[120px] rounded-md border px-3 py-2 text-sm" style={{ borderColor: "#e6e7e4" }} />
+                    <input value={nmNumber} onChange={(e) => setNmNumber(e.target.value)} placeholder="Number" inputMode="tel" maxLength={24}
+                      className="flex-1 min-w-[120px] rounded-md border px-3 py-2 text-sm" style={{ borderColor: "#e6e7e4" }} />
+                    <button type="button" onClick={addNum} className="rounded-md text-white font-bold px-4 py-2 text-sm" style={{ background: "#D21E1E" }}>Add</button>
+                  </div>
+                  <p className="text-[11px] text-gray-400">Saved on this phone only. Add your own doctor, ambulance, vet, or anyone you&apos;d want to reach fast.</p>
+                </div>
+              </div>
+
               <p className="text-[11px] text-gray-400 px-1 pt-1">
                 Numbers are supplied by local listings — always confirm before relying on them in a real emergency.
               </p>
