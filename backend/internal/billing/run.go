@@ -46,6 +46,22 @@ func RunMonthlyBilling(ctx context.Context) (int, error) {
 		if today < sendDate.Format("2006-01-02") {
 			continue // not yet the 28th of the preceding month
 		}
+
+		// Skip a partner an admin has cancelled for THIS bill date: create no
+		// invoice, consume the cancellation, and advance the cycle so they bill
+		// normally next month.
+		var cancelled bool
+		_ = appdb.SQLDB.QueryRowContext(ctx,
+			`SELECT EXISTS(SELECT 1 FROM billing_run_cancelled WHERE partner_type=$1 AND partner_id=$2 AND bill_date=$3::date)`,
+			s.PartnerType, s.PartnerID, s.NextBillDate).Scan(&cancelled)
+		if cancelled {
+			_, _ = appdb.SQLDB.ExecContext(ctx,
+				`DELETE FROM billing_run_cancelled WHERE partner_type=$1 AND partner_id=$2 AND bill_date=$3::date`,
+				s.PartnerType, s.PartnerID, s.NextBillDate)
+			_, _ = appdb.SQLDB.ExecContext(ctx,
+				`UPDATE partner_subscription SET next_bill_date = next_bill_date + interval '1 month', updated_at = now() WHERE id = $1`, s.ID)
+			continue
+		}
 		end := start.AddDate(0, 1, 0)
 		// Due date is 2 days after the invoice date (invoice 1st -> due 3rd).
 		dueDate := start.AddDate(0, 0, 2)

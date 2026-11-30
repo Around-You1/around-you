@@ -175,170 +175,236 @@ const RUN_CATEGORIES: { type: string; label: string }[] = [
   { type: "estate_agent", label: "Estate Agents" },
 ];
 
+const RUN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// Months each year always shows (even when empty). Newest year renders first.
+const YEAR_MONTHS: Record<number, number[]> = {
+  2027: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  2026: [9, 10, 11],
+};
+
+type RunRow = {
+  key: string;
+  category: string;
+  name: string;
+  ref?: string;
+  date: string;
+  cents: number;
+  paid: boolean;
+  cancelled: boolean;
+  onPaid: () => void;
+  onCancelled: () => void;
+  busy: boolean;
+};
+
+function Dot({ on, busy, onClick, title }: { on: boolean; busy: boolean; onClick: () => void; title: string }) {
+  return (
+    <button type="button" onClick={onClick} disabled={busy} title={title} aria-pressed={on} className="inline-flex items-center justify-center align-middle">
+      <span className={`inline-block w-5 h-5 rounded-full border-2 transition-colors ${on ? "bg-green-600 border-green-600" : "border-muted-foreground/50 bg-transparent"} ${busy ? "opacity-50" : ""}`} />
+    </button>
+  );
+}
+
 function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcoming: Subscription[] }) {
   const { toast } = useToast();
-  const [paidIds, setPaidIds] = useState<Set<number>>(
-    () => new Set(invoices.filter((v) => v.status === "Paid").map((v) => v.id)),
-  );
-  const [openCats, setOpenCats] = useState<Set<string>>(new Set());
-  const [openUp, setOpenUp] = useState<Set<string>>(new Set());
-  const [saving, setSaving] = useState<number | null>(null);
+  const [invStatus, setInvStatus] = useState<Record<number, string>>({});
+  const [runPaid, setRunPaid] = useState<Set<string>>(new Set());
+  const [runCancelled, setRunCancelled] = useState<Set<string>>(new Set());
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (k: string) => setOpen((p) => { const n = new Set(p); n.has(k) ? n.delete(k) : n.add(k); return n; });
 
   useEffect(() => {
-    setPaidIds(new Set(invoices.filter((v) => v.status === "Paid").map((v) => v.id)));
+    const m: Record<number, string> = {};
+    for (const v of invoices) m[v.id] = v.status;
+    setInvStatus(m);
   }, [invoices]);
 
-  // ----- Outstanding (already-issued invoices) -----
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const b = getAuthenticatedBackend();
+        const [p, c]: any = await Promise.all([b.billing.nextRunPaid(), b.billing.nextRunCancelled()]);
+        if (!alive) return;
+        const key = (r: any) => `${r.partnerType}|${r.partnerId}|${r.billDate}`;
+        setRunPaid(new Set(((p?.paid || []) as any[]).map(key)));
+        setRunCancelled(new Set(((c?.cancelled || []) as any[]).map(key)));
+      } catch { /* non-fatal */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+
   const isHidden = (v: Invoice) =>
     v.status === "Void" || v.totalCents === 0 || v.partnerExists === false || v.partnerSuspended === true;
-  const live = invoices.filter((v) => !isHidden(v));
-  const byType = useMemo(() => {
-    const m: Record<string, Invoice[]> = {};
-    for (const v of invoices) {
-      if (isHidden(v)) continue;
-      (m[v.partnerType] ||= []).push(v);
-    }
-    for (const k of Object.keys(m)) {
-      m[k].sort((a, b) => (b.issuedAt || b.periodStart || "").localeCompare(a.issuedAt || a.periodStart || ""));
-    }
-    return m;
-  }, [invoices]);
-  const outstanding = (v: Invoice) => (paidIds.has(v.id) ? 0 : v.totalCents);
-  const grandOutstanding = live.reduce((sum, v) => sum + outstanding(v), 0);
 
-  // ----- Next monthly run (forecast from billable subscriptions) -----
-  const upByType = useMemo(() => {
-    const m: Record<string, Subscription[]> = {};
-    for (const s of upcoming) (m[s.partnerType] ||= []).push(s);
-    for (const k of Object.keys(m)) m[k].sort((a, b) => (a.partnerName || "").localeCompare(b.partnerName || ""));
-    return m;
-  }, [upcoming]);
-  const nextRunTotal = upcoming.reduce((sum, s) => sum + s.monthlyCents, 0);
-
-  const toggleCat = (t: string) => setOpenCats((p) => { const n = new Set(p); n.has(t) ? n.delete(t) : n.add(t); return n; });
-  const toggleUp = (t: string) => setOpenUp((p) => { const n = new Set(p); n.has(t) ? n.delete(t) : n.add(t); return n; });
-
-  const togglePaid = async (v: Invoice) => {
-    const willPay = !paidIds.has(v.id);
-    setSaving(v.id);
-    setPaidIds((p) => { const n = new Set(p); willPay ? n.add(v.id) : n.delete(v.id); return n; });
+  const setInvoice = async (v: Invoice, status: string) => {
+    const prev = invStatus[v.id] ?? v.status;
+    setBusyKey(`inv${v.id}`);
+    setInvStatus((m) => ({ ...m, [v.id]: status }));
     try {
-      await getAuthenticatedBackend().accounts.setInvoiceStatus({ id: v.id, status: willPay ? "Paid" : "Issued" });
+      await getAuthenticatedBackend().accounts.setInvoiceStatus({ id: v.id, status });
     } catch (e: any) {
-      setPaidIds((p) => { const n = new Set(p); willPay ? n.delete(v.id) : n.add(v.id); return n; });
+      setInvStatus((m) => ({ ...m, [v.id]: prev }));
       toast({ title: "Couldn't update", description: e?.message || "Please try again.", variant: "destructive" });
-    } finally {
-      setSaving(null);
+    } finally { setBusyKey(null); }
+  };
+
+  const runKey = (s: Subscription) => `${s.partnerType}|${s.partnerId}|${s.nextBillDate}`;
+  const setRunFlag = async (s: Subscription, which: "paid" | "cancelled", on: boolean) => {
+    const k = runKey(s);
+    const setLocal = which === "paid" ? setRunPaid : setRunCancelled;
+    setBusyKey(`${which}${k}`);
+    setLocal((p) => { const n = new Set(p); on ? n.add(k) : n.delete(k); return n; });
+    try {
+      if (which === "paid") await getAuthenticatedBackend().billing.setNextRunPaid({ partnerType: s.partnerType, partnerId: s.partnerId, billDate: s.nextBillDate, paid: on });
+      else await getAuthenticatedBackend().billing.setNextRunCancelled({ partnerType: s.partnerType, partnerId: s.partnerId, billDate: s.nextBillDate, cancelled: on });
+    } catch (e: any) {
+      setLocal((p) => { const n = new Set(p); on ? n.delete(k) : n.add(k); return n; });
+      toast({ title: "Couldn't update", description: e?.message || "Please try again.", variant: "destructive" });
+    } finally { setBusyKey(null); }
+  };
+
+  const outRows: RunRow[] = invoices.filter((v) => !isHidden(v)).map((v) => {
+    const st = invStatus[v.id] ?? v.status;
+    return {
+      key: `inv${v.id}`, category: v.partnerType,
+      name: v.billName || `${v.partnerType} #${v.partnerId}`,
+      ref: v.invoiceNumber, date: (v.issuedAt || v.periodStart || "").slice(0, 10),
+      cents: v.totalCents, paid: st === "Paid", cancelled: st === "Cancelled",
+      onPaid: () => setInvoice(v, st === "Paid" ? "Issued" : "Paid"),
+      onCancelled: () => setInvoice(v, st === "Cancelled" ? "Issued" : "Cancelled"),
+      busy: busyKey === `inv${v.id}`,
+    };
+  });
+
+  const runRows: RunRow[] = upcoming.map((s) => {
+    const k = runKey(s);
+    const paid = runPaid.has(k), cancelled = runCancelled.has(k);
+    return {
+      key: `run${s.id}`, category: s.partnerType,
+      name: s.partnerName || `${s.partnerType} #${s.partnerId}`,
+      date: s.nextBillDate || "", cents: s.monthlyCents, paid, cancelled,
+      onPaid: () => setRunFlag(s, "paid", !paid),
+      onCancelled: () => setRunFlag(s, "cancelled", !cancelled),
+      busy: busyKey === `paid${k}` || busyKey === `cancelled${k}`,
+    };
+  });
+
+  const active = (r: RunRow) => !r.paid && !r.cancelled;
+  const sum = (rs: RunRow[]) => rs.filter(active).reduce((a, r) => a + r.cents, 0);
+  const outTotal = sum(outRows), runTotal = sum(runRows);
+
+  const renderSection = (sectionId: string, rows: RunRow[], showRef: boolean, labels: { total: string; active: string }) => {
+    if (rows.length === 0) return <p className="px-3 py-3 text-sm text-muted-foreground">Nothing here yet.</p>;
+    const g: Record<number, Record<number, Record<string, RunRow[]>>> = {};
+    for (const r of rows) {
+      if (!/^\d{4}-\d{2}-\d{2}/.test(r.date)) continue;
+      const y = +r.date.slice(0, 4), mo = +r.date.slice(5, 7) - 1;
+      (((g[y] ||= {})[mo] ||= {})[r.category] ||= []).push(r);
     }
+    const years = Array.from(new Set([...Object.keys(YEAR_MONTHS).map(Number), ...Object.keys(g).map(Number)])).sort((a, b) => b - a);
+    return (
+      <div className="rounded-md border border-border divide-y divide-border">
+        {years.map((year) => {
+          const cfg = YEAR_MONTHS[year];
+          const dataMonths = Object.keys(g[year] || {}).map(Number);
+          const months = (cfg ? Array.from(new Set([...cfg, ...dataMonths])) : dataMonths).sort((a, b) => a - b);
+          const yearRows = Object.values(g[year] || {}).flatMap((byCat) => Object.values(byCat).flat());
+          const yKey = `${sectionId}|y${year}`, yOpen = open.has(yKey);
+          return (
+            <div key={yKey}>
+              <button type="button" onClick={() => toggle(yKey)} className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-muted/50 font-semibold">
+                <span className="flex items-center gap-2"><span className="w-4 text-center text-muted-foreground">{yOpen ? "▾" : "▸"}</span>{year}</span>
+                <span className="tabular-nums">{rand(sum(yearRows))}</span>
+              </button>
+              {yOpen && (
+                <div className="pl-2 bg-muted/20">
+                  {months.map((mo) => {
+                    const byCat = g[year]?.[mo] || {};
+                    const monthRows = Object.values(byCat).flat();
+                    const mKey = `${yKey}|m${mo}`, mOpen = open.has(mKey);
+                    const invoiced = monthRows.length, out = monthRows.filter(active).length;
+                    return (
+                      <div key={mKey} className="border-t border-border/60">
+                        <button type="button" onClick={() => invoiced && toggle(mKey)} disabled={invoiced === 0} className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/50 disabled:opacity-60 disabled:cursor-default">
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className="w-4 text-center text-muted-foreground">{invoiced === 0 ? "" : mOpen ? "▾" : "▸"}</span>
+                            <span className="font-medium">{RUN_MONTHS[mo]}</span>
+                            {invoiced > 0 && <span className="text-xs text-muted-foreground">· {invoiced} {labels.total} · {out} {labels.active}</span>}
+                          </span>
+                          <span className="tabular-nums font-semibold">{invoiced === 0 ? "—" : rand(sum(monthRows))}</span>
+                        </button>
+                        {mOpen && invoiced > 0 && (
+                          <div className="pl-2">
+                            {RUN_CATEGORIES.map(({ type, label }) => {
+                              const cr = byCat[type] || [];
+                              if (cr.length === 0) return null;
+                              const cKey = `${mKey}|c${type}`, cOpen = open.has(cKey);
+                              return (
+                                <div key={cKey} className="border-t border-border/50">
+                                  <button type="button" onClick={() => toggle(cKey)} className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-muted/40">
+                                    <span className="flex items-center gap-2 min-w-0">
+                                      <span className="w-4 text-center text-muted-foreground">{cOpen ? "▾" : "▸"}</span>
+                                      <span className="text-sm">{label}</span>
+                                      <span className="text-xs text-muted-foreground">({cr.length})</span>
+                                    </span>
+                                    <span className="tabular-nums text-sm">{rand(sum(cr))}</span>
+                                  </button>
+                                  {cOpen && (
+                                    <div className="overflow-x-auto px-3 pb-2">
+                                      <table className="w-full text-sm">
+                                        <thead><tr className="text-left text-muted-foreground">
+                                          <th className="py-1 pr-3">Partner</th>
+                                          {showRef && <th className="py-1 pr-3">Invoice</th>}
+                                          <th className="py-1 pr-3">{showRef ? "Date" : "Bill date"}</th>
+                                          <th className="py-1 pr-3">Amount</th>
+                                          <th className="py-1 pr-3 text-center">Paid</th>
+                                          <th className="py-1 pr-3 text-center">Cancelled</th>
+                                        </tr></thead>
+                                        <tbody>
+                                          {cr.map((r) => (
+                                            <tr key={r.key} className={`border-t border-border/50 ${r.cancelled ? "opacity-60" : ""}`}>
+                                              <td className="py-1.5 pr-3">{r.name}</td>
+                                              {showRef && <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground">{r.ref}</td>}
+                                              <td className="py-1.5 pr-3 whitespace-nowrap">{r.date || "—"}</td>
+                                              <td className="py-1.5 pr-3 tabular-nums">{rand(r.cents)}</td>
+                                              <td className="py-1.5 pr-3 text-center"><Dot on={r.paid} busy={r.busy} onClick={r.onPaid} title={r.paid ? "Paid" : "Mark paid"} /></td>
+                                              <td className="py-1.5 pr-3 text-center"><Dot on={r.cancelled} busy={r.busy} onClick={r.onCancelled} title={r.cancelled ? "Cancelled" : "Cancel"} /></td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
-    <CollapsibleCard
-      title={`New Billing Run · Outstanding ${rand(grandOutstanding)} · Next Monthly Run ${rand(nextRunTotal)}`}
-      defaultOpen
-      contentClassName="space-y-3"
-    >
+    <CollapsibleCard title={`New Billing Run · Outstanding ${rand(outTotal)} · Next Monthly Run ${rand(runTotal)}`} defaultOpen contentClassName="space-y-4">
       <p className="text-sm text-muted-foreground">
-        <strong>Next Monthly Run</strong> forecasts what the upcoming recurring run will invoice (not yet issued).{" "}
-        <strong>Outstanding</strong> lists every invoice already issued — tap the circle under <strong>Paid</strong> when a
-        payment comes in (green = paid, empty = still owed). Free (R0), deleted and suspended partners are excluded.
+        Totals count only partners not ticked <strong>Paid</strong> or <strong>Cancelled</strong>. On the New Billing Run, ticking <strong>Cancelled</strong> actually skips that partner&apos;s next invoice. Free (R0), deleted and suspended partners are excluded.
       </p>
-
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">
-          Next monthly run · {rand(nextRunTotal)}
-        </p>
-        <div className="rounded-md border border-dashed border-brand/50 bg-brand/5 divide-y divide-border">
-          {RUN_CATEGORIES.map(({ type, label }) => {
-            const rows = upByType[type] || [];
-            const total = rows.reduce((sum, s) => sum + s.monthlyCents, 0);
-            const open = openUp.has(type);
-            return (
-              <div key={type}>
-                <button type="button" onClick={() => rows.length && toggleUp(type)} disabled={rows.length === 0}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/50 disabled:cursor-default disabled:opacity-70">
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="w-4 text-center text-muted-foreground">{rows.length === 0 ? "" : open ? "▾" : "▸"}</span>
-                    <span className="font-medium">{label}</span>
-                    {rows.length > 0 && <span className="text-xs text-muted-foreground">({rows.length})</span>}
-                  </span>
-                  <span className="font-semibold tabular-nums">{rows.length === 0 ? "—" : rand(total)}</span>
-                </button>
-                {open && rows.length > 0 && (
-                  <div className="overflow-x-auto px-3 pb-3">
-                    <table className="w-full text-sm">
-                      <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-3">Partner</th><th className="py-1 pr-3">Bill date</th><th className="py-1 pr-3">Amount</th></tr></thead>
-                      <tbody>
-                        {rows.map((s) => (
-                          <tr key={s.id} className="border-t border-border/50">
-                            <td className="py-1.5 pr-3">{s.partnerName || `${s.partnerType} #${s.partnerId}`}</td>
-                            <td className="py-1.5 pr-3 whitespace-nowrap">{s.nextBillDate || "—"}</td>
-                            <td className="py-1.5 pr-3 tabular-nums">{rand(s.monthlyCents)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          {upcoming.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">Nothing scheduled for the next run.</p>}
-        </div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">New monthly run · {rand(runTotal)} expected</p>
+        {renderSection("run", runRows, false, { total: "partners", active: "to bill" })}
       </div>
-
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">
-          Outstanding invoices · {rand(grandOutstanding)}
-        </p>
-        <div className="rounded-md border border-border divide-y divide-border">
-          {RUN_CATEGORIES.map(({ type, label }) => {
-            const rows = byType[type] || [];
-            const catOutstanding = rows.reduce((sum, v) => sum + outstanding(v), 0);
-            const open = openCats.has(type);
-            return (
-              <div key={type}>
-                <button type="button" onClick={() => rows.length && toggleCat(type)} disabled={rows.length === 0}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/50 disabled:cursor-default disabled:opacity-70">
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="w-4 text-center text-muted-foreground">{rows.length === 0 ? "" : open ? "▾" : "▸"}</span>
-                    <span className="font-medium">{label}</span>
-                    {rows.length > 0 && <span className="text-xs text-muted-foreground">({rows.length})</span>}
-                  </span>
-                  <span className="font-semibold tabular-nums">{rows.length === 0 ? "—" : rand(catOutstanding)}</span>
-                </button>
-                {open && rows.length > 0 && (
-                  <div className="overflow-x-auto px-3 pb-3">
-                    <table className="w-full text-sm">
-                      <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-3">Partner</th><th className="py-1 pr-3">Invoice</th><th className="py-1 pr-3">Date</th><th className="py-1 pr-3">Amount</th><th className="py-1 pr-3 text-center">Paid</th></tr></thead>
-                      <tbody>
-                        {rows.map((v) => {
-                          const isPaid = paidIds.has(v.id);
-                          return (
-                            <tr key={v.id} className="border-t border-border/50">
-                              <td className="py-1.5 pr-3">{v.billName || `${v.partnerType} #${v.partnerId}`}</td>
-                              <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground">{v.invoiceNumber}</td>
-                              <td className="py-1.5 pr-3 whitespace-nowrap">{(v.issuedAt || v.periodStart || "").slice(0, 10) || "—"}</td>
-                              <td className="py-1.5 pr-3 tabular-nums">{rand(v.totalCents)}</td>
-                              <td className="py-1.5 pr-3 text-center">
-                                <button type="button" onClick={() => togglePaid(v)} disabled={saving === v.id} aria-pressed={isPaid}
-                                  title={isPaid ? "Paid — click to mark outstanding" : "Outstanding — click to mark paid"}
-                                  className="inline-flex items-center justify-center align-middle">
-                                  <span className={`inline-block w-5 h-5 rounded-full border-2 transition-colors ${isPaid ? "bg-green-600 border-green-600" : "border-muted-foreground/50 bg-transparent"} ${saving === v.id ? "opacity-50" : ""}`} />
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          {live.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">No invoices issued yet.</p>}
-        </div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Outstanding invoices · {rand(outTotal)}</p>
+        {renderSection("out", outRows, true, { total: "invoiced", active: "outstanding" })}
       </div>
     </CollapsibleCard>
   );

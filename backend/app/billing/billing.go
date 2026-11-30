@@ -241,6 +241,80 @@ func SetNextRunPaid(ctx context.Context, req *SetNextRunPaidRequest) (*SetNextRu
 	return &SetNextRunPaidResponse{OK: true}, nil
 }
 
+type NextRunCancelledResponse struct {
+	Cancelled []NextRunPaidRow `json:"cancelled"`
+}
+
+// NextRunCancelled lists every (partner, bill date) a SuperAdmin has cancelled
+// for the upcoming run, so the New Billing Run view can show it. SuperAdmin-only.
+//
+//encore:api auth method=GET path=/billing/next-run-cancelled
+func NextRunCancelled(ctx context.Context) (*NextRunCancelledResponse, error) {
+	if !isSuperAdmin(ctx) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only a SuperAdmin can view the billing run"}
+	}
+	rows, err := appdb.SQLDB.QueryContext(ctx, `
+		SELECT partner_type, partner_id, to_char(bill_date, 'YYYY-MM-DD')
+		FROM billing_run_cancelled`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []NextRunPaidRow{}
+	for rows.Next() {
+		var r NextRunPaidRow
+		if err := rows.Scan(&r.PartnerType, &r.PartnerID, &r.BillDate); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return &NextRunCancelledResponse{Cancelled: out}, rows.Err()
+}
+
+type SetNextRunCancelledRequest struct {
+	PartnerType string `json:"partnerType"`
+	PartnerID   int64  `json:"partnerId"`
+	BillDate    string `json:"billDate"` // YYYY-MM-DD
+	Cancelled   bool   `json:"cancelled"`
+}
+type SetNextRunCancelledResponse struct {
+	OK bool `json:"ok"`
+}
+
+// SetNextRunCancelled cancels (or un-cancels) a partner's upcoming invoice for a
+// given bill date. Unlike the paid tracker, this ACTUALLY skips billing: the
+// monthly run creates no invoice for a (partner, bill date) listed here, then
+// advances the cycle so the partner bills normally the following month.
+// SuperAdmin-only.
+//
+//encore:api auth method=POST path=/billing/next-run/set-cancelled
+func SetNextRunCancelled(ctx context.Context, req *SetNextRunCancelledRequest) (*SetNextRunCancelledResponse, error) {
+	if !isSuperAdmin(ctx) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only a SuperAdmin can update the billing run"}
+	}
+	if strings.TrimSpace(req.PartnerType) == "" || req.PartnerID == 0 || strings.TrimSpace(req.BillDate) == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "partnerType, partnerId and billDate are required"}
+	}
+	if req.Cancelled {
+		_, err := appdb.SQLDB.ExecContext(ctx, `
+			INSERT INTO billing_run_cancelled (partner_type, partner_id, bill_date, cancelled_at)
+			VALUES ($1, $2, $3::date, now())
+			ON CONFLICT (partner_type, partner_id, bill_date) DO UPDATE SET cancelled_at = now()`,
+			req.PartnerType, req.PartnerID, req.BillDate)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		_, err := appdb.SQLDB.ExecContext(ctx, `
+			DELETE FROM billing_run_cancelled WHERE partner_type = $1 AND partner_id = $2 AND bill_date = $3::date`,
+			req.PartnerType, req.PartnerID, req.BillDate)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &SetNextRunCancelledResponse{OK: true}, nil
+}
+
 type EmailStatementsRequest struct {
 	Period string `json:"period"`
 }
@@ -580,9 +654,9 @@ func SetInvoiceStatus(ctx context.Context, req *SetInvoiceStatusRequest) (*SetIn
 		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "accountant or admin access required"}
 	}
 	switch req.Status {
-	case "Issued", "Paid", "Overdue", "Void":
+	case "Issued", "Paid", "Overdue", "Void", "Cancelled":
 	default:
-		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "status must be Issued, Paid, Overdue or Void"}
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "status must be Issued, Paid, Overdue, Void or Cancelled"}
 	}
 	n, err := billingcore.SetInvoiceStatus(ctx, req.ID, req.Status)
 	if err != nil {

@@ -232,6 +232,9 @@ export const backend = {
     nextRunPaid: () => request("GET", "/billing/next-run-paid"),
     setNextRunPaid: (req: { partnerType: string; partnerId: number; billDate: string; paid: boolean }) =>
       request("POST", "/billing/next-run/set-paid", { body: req }),
+    nextRunCancelled: () => request("GET", "/billing/next-run-cancelled"),
+    setNextRunCancelled: (req: { partnerType: string; partnerId: number; billDate: string; cancelled: boolean }) =>
+      request("POST", "/billing/next-run/set-cancelled", { body: req }),
   },
 
   loyalty: {
