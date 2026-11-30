@@ -89,7 +89,7 @@ type BookItem = { name: string; price: number; duration: number };
 const ratingKey = (entityType: string, entityId: number | string) =>
   `${entityType}:${Number(entityId)}`;
 
-type NotifItem = { id: number; title: string; body: string; url: string; createdAt: string };
+type NotifItem = { id: number; title: string; body: string; url: string; createdAt: string; images?: string[] };
 
 function playAlertSound() {
   try {
@@ -2422,6 +2422,15 @@ export default function GuestDashboard() {
                           <span className="text-xs shrink-0 text-muted-foreground">{notifTimeAgo(n.createdAt)}</span>
                         </div>
                         {n.body && <p className="text-sm mt-1 text-muted-foreground whitespace-pre-wrap">{n.body}</p>}
+                        {Array.isArray(n.images) && n.images.length > 0 && (
+                          <div className="flex gap-2 flex-wrap mt-2">
+                            {n.images.map((src, i) => (
+                              <a key={i} href={src} target="_blank" rel="noreferrer" className="block">
+                                <img src={src} alt="" className="w-20 h-20 object-cover rounded-lg border border-brand/20" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

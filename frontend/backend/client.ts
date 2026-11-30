@@ -334,7 +334,7 @@ export const backend = {
     me: (req: { accessCode: string }) =>
       request("POST", "/councillor/me", { body: req }),
     // Public (access-code): post an alert to every resident/partner in the ward's postal codes.
-    alert: (req: { accessCode: string; title: string; body?: string; endsAt?: string }) =>
+    alert: (req: { accessCode: string; title: string; body?: string; endsAt?: string; images?: string[] }) =>
       request("POST", "/councillor/alert", { body: req }),
   },
   publicView: {

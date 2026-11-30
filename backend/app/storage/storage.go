@@ -53,61 +53,59 @@ type UploadResponse struct {
 
 //encore:api auth method=POST path=/storage/upload
 func Upload(ctx context.Context, req *UploadRequest) (*UploadResponse, error) {
-	if strings.TrimSpace(req.Data) == "" {
-		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "data is required"}
+	url, err := UploadPublicData(ctx, req.Data, req.ContentType)
+	if err != nil {
+		return nil, err
 	}
+	return &UploadResponse{Url: url}, nil
+}
 
+// UploadPublicData stores a data URL in the public photos bucket and returns its
+// public URL. Shared by the Upload endpoint and server-side callers that must
+// store images without a logged-in user (e.g. public councillor alerts).
+func UploadPublicData(ctx context.Context, dataURL, contentTypeOverride string) (string, error) {
+	if strings.TrimSpace(dataURL) == "" {
+		return "", &errs.Error{Code: errs.InvalidArgument, Message: "data is required"}
+	}
 	supabaseURL := strings.TrimRight(os.Getenv("SUPABASE_URL"), "/")
 	serviceRoleKey := os.Getenv("SUPABASE_SERVICE_ROLE_KEY")
 	if supabaseURL == "" || serviceRoleKey == "" {
-		return nil, &errs.Error{
-			Code:    errs.Internal,
-			Message: "photo storage isn't configured yet — SUPABASE_URL and/or SUPABASE_SERVICE_ROLE_KEY are not set",
-		}
+		return "", &errs.Error{Code: errs.Internal, Message: "photo storage isn't configured yet — SUPABASE_URL and/or SUPABASE_SERVICE_ROLE_KEY are not set"}
 	}
-
 	bucket := os.Getenv("SUPABASE_STORAGE_BUCKET")
 	if bucket == "" {
 		bucket = "listing-photos"
 	}
-
-	contentType, rawBase64, err := parseDataURL(req.Data)
+	contentType, rawBase64, err := parseDataURL(dataURL)
 	if err != nil {
-		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+		return "", &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
-	if req.ContentType != "" {
-		contentType = req.ContentType
+	if contentTypeOverride != "" {
+		contentType = contentTypeOverride
 	}
-
 	fileBytes, err := base64.StdEncoding.DecodeString(rawBase64)
 	if err != nil {
-		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "invalid base64 image data"}
+		return "", &errs.Error{Code: errs.InvalidArgument, Message: "invalid base64 image data"}
 	}
-
 	filename := appdb.RandomCode(16) + extensionForContentType(contentType)
-
 	uploadURL := fmt.Sprintf("%s/storage/v1/object/%s/%s", supabaseURL, bucket, filename)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, uploadURL, bytes.NewReader(fileBytes))
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	httpReq.Header.Set("Authorization", "Bearer "+serviceRoleKey)
 	httpReq.Header.Set("apikey", serviceRoleKey)
 	httpReq.Header.Set("Content-Type", contentType)
-
 	resp, err := http.DefaultClient.Do(httpReq)
 	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: "upload request failed: " + err.Error()}
+		return "", &errs.Error{Code: errs.Internal, Message: "upload request failed: " + err.Error()}
 	}
 	defer resp.Body.Close()
-
 	if resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(resp.Body)
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("Supabase Storage upload failed (%d): %s", resp.StatusCode, string(body))}
+		return "", &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("Supabase Storage upload failed (%d): %s", resp.StatusCode, string(body))}
 	}
-
-	publicURL := fmt.Sprintf("%s/storage/v1/object/public/%s/%s", supabaseURL, bucket, filename)
-	return &UploadResponse{Url: publicURL}, nil
+	return fmt.Sprintf("%s/storage/v1/object/public/%s/%s", supabaseURL, bucket, filename), nil
 }
 
 // parseDataURL splits "data:image/jpeg;base64,AAAA..." into its content type

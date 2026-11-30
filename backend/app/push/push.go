@@ -14,6 +14,7 @@ import (
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
+	"github.com/lib/pq"
 
 	"backend_encore/app/auth"
 	"backend_encore/internal/appdb"
@@ -249,11 +250,12 @@ func fanout(ctx context.Context, title, body, url string, targets []pushTarget) 
 // --- In-app inbox: recent broadcast notifications ---------------------------
 
 type NotificationItem struct {
-	ID        int64  `json:"id"`
-	Title     string `json:"title"`
-	Body      string `json:"body"`
-	URL       string `json:"url"`
-	CreatedAt string `json:"createdAt"`
+	ID        int64    `json:"id"`
+	Title     string   `json:"title"`
+	Body      string   `json:"body"`
+	URL       string   `json:"url"`
+	CreatedAt string   `json:"createdAt"`
+	Images    []string `json:"images"`
 }
 
 type RecentNotificationsResponse struct {
@@ -278,8 +280,8 @@ func RecentNotifications(ctx context.Context, req *RecentNotificationsRequest) (
 	// platform-wide messages (no postal_codes) show to everyone.
 	pc := strings.TrimSpace(req.PostalCode)
 	rows, err := appdb.SQLDB.QueryContext(ctx, `
-		SELECT id, title, body, url, created_at FROM (
-			SELECT id, title, body, url, created_at
+		SELECT id, title, body, url, created_at, images FROM (
+			SELECT id, title, body, url, created_at, images
 			FROM notifications
 			WHERE audience IN ('local', 'all') AND (expires_at IS NULL OR expires_at > now())
 			  AND (postal_codes IS NULL OR cardinality(postal_codes) = 0 OR $1 = ANY(postal_codes))
@@ -295,7 +297,7 @@ func RecentNotifications(ctx context.Context, req *RecentNotificationsRequest) (
 	for rows.Next() {
 		var n NotificationItem
 		var created time.Time
-		if err := rows.Scan(&n.ID, &n.Title, &n.Body, &n.URL, &created); err != nil {
+		if err := rows.Scan(&n.ID, &n.Title, &n.Body, &n.URL, &created, pq.Array(&n.Images)); err != nil {
 			return nil, err
 		}
 		n.CreatedAt = created.UTC().Format(time.RFC3339)

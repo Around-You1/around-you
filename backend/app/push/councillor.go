@@ -11,6 +11,7 @@ import (
 	"github.com/lib/pq"
 
 	"backend_encore/app/auth"
+	"backend_encore/app/storage"
 	"backend_encore/internal/appdb"
 	"backend_encore/internal/errs"
 )
@@ -223,7 +224,8 @@ type CouncillorAlertRequest struct {
 	AccessCode string `json:"accessCode"`
 	Title      string `json:"title"`
 	Body       string `json:"body"`
-	EndsAt     string `json:"endsAt"` // RFC3339, optional
+	EndsAt     string   `json:"endsAt"` // RFC3339, optional
+	Images     []string `json:"images"` // up to 3 image data URLs, optional
 }
 type CouncillorAlertResponse struct {
 	Sent int `json:"sent"`
@@ -249,10 +251,25 @@ func CouncillorAlert(ctx context.Context, req *CouncillorAlertRequest) (*Council
 		}
 	}
 	url := "/local-dashboard?notifications=1"
+	// Upload up to 3 attached images (sent as data URLs). A failed image never
+	// blocks the alert — it just goes out without that picture.
+	var imageURLs []string
+	for _, img := range req.Images {
+		if len(imageURLs) >= 3 {
+			break
+		}
+		img = strings.TrimSpace(img)
+		if img == "" {
+			continue
+		}
+		if u, uerr := storage.UploadPublicData(ctx, img, ""); uerr == nil && u != "" {
+			imageURLs = append(imageURLs, u)
+		}
+	}
 	// Log to the inbox, scoped to this ward's postal codes.
 	_, _ = appdb.SQLDB.ExecContext(ctx,
-		`INSERT INTO notifications (title, body, url, audience, expires_at, postal_codes) VALUES ($1, $2, $3, 'local', $4, $5)`,
-		title, strings.TrimSpace(req.Body), url, expiresAt, pq.Array(codes))
+		`INSERT INTO notifications (title, body, url, audience, expires_at, postal_codes, images) VALUES ($1, $2, $3, 'local', $4, $5, $6)`,
+		title, strings.TrimSpace(req.Body), url, expiresAt, pq.Array(codes), pq.Array(imageURLs))
 	// Push to every subscribed device whose user is in one of these postal codes
 	// (Locals and Accommodation partners alike).
 	rows, err := appdb.SQLDB.QueryContext(ctx,

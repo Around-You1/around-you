@@ -84,6 +84,38 @@ export default function CouncillorPortal() {
   const [postBusy, setPostBusy] = useState(false);
   const [postMsg, setPostMsg] = useState("");
   const [postErr, setPostErr] = useState("");
+  const [images, setImages] = useState<string[]>([]);
+
+  async function fileToScaledDataUrl(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => {
+        const im = document.createElement("img");
+        im.onerror = () => reject(new Error("bad image"));
+        im.onload = () => {
+          let w = im.naturalWidth, h = im.naturalHeight;
+          if (w > maxDim || h > maxDim) { const sc = Math.min(maxDim / w, maxDim / h); w = Math.round(w * sc); h = Math.round(h * sc); }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const cx = canvas.getContext("2d");
+          if (!cx) { resolve(reader.result as string); return; }
+          cx.drawImage(im, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        im.src = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  async function addImages(files: FileList | null) {
+    if (!files) return;
+    const slots = 3 - images.length;
+    const chosen = Array.from(files).slice(0, Math.max(0, slots));
+    for (const f of chosen) {
+      try { const u = await fileToScaledDataUrl(f); setImages((prev) => (prev.length >= 3 ? prev : [...prev, u])); } catch { /* skip bad file */ }
+    }
+  }
 
   async function sendAlert() {
     setPostErr(""); setPostMsg("");
@@ -98,10 +130,10 @@ export default function CouncillorPortal() {
         const human = dt.toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" });
         finalBody = (finalBody ? finalBody + "\n\n" : "") + `Expected completion: ${human}`;
       }
-      const res: any = await backend.councillor.alert({ accessCode: code.trim(), title: title.trim(), body: finalBody, endsAt: endsIso });
+      const res: any = await backend.councillor.alert({ accessCode: code.trim(), title: title.trim(), body: finalBody, endsAt: endsIso, images });
       const n = res?.sent ?? 0;
       setPostMsg(`Alert posted. It's now being delivered to ${n} device${n === 1 ? "" : "s"} in your wards, and already shows in their app inbox.`);
-      setTitle(""); setBody(""); setEndsAt("");
+      setTitle(""); setBody(""); setEndsAt(""); setImages([]);
     } catch (e: any) {
       setPostErr(e?.message || "Could not send the alert. Please try again.");
     } finally {
@@ -214,6 +246,23 @@ export default function CouncillorPortal() {
               <div style={{ marginTop: 12 }}>
                 <label style={labelSt}>Expected completion <span style={{ color: "var(--muted-foreground)", fontWeight: 400 }}>(optional — date &amp; time the interruption should be over)</span></label>
                 <input style={input} type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <label style={labelSt}>Photos <span style={{ color: "var(--muted-foreground)", fontWeight: 400 }}>(optional — up to 3)</span></label>
+                {images.length > 0 && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "6px 0 8px" }}>
+                    {images.map((src, i) => (
+                      <div key={i} style={{ position: "relative" }}>
+                        <img src={src} alt="" style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 8, border: "1px solid var(--border)" }} />
+                        <button type="button" aria-label="Remove image" onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
+                          style={{ position: "absolute", top: -6, right: -6, width: 20, height: 20, borderRadius: "50%", border: "none", background: "#dc2626", color: "#fff", fontSize: 13, lineHeight: "20px", cursor: "pointer", padding: 0 }}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {images.length < 3 && (
+                  <input type="file" accept="image/*" multiple onChange={(e) => { addImages(e.target.files); e.currentTarget.value = ""; }} style={{ fontSize: 13, color: "var(--muted-foreground)" }} />
+                )}
               </div>
               {postErr && <p style={{ color: "#dc2626", fontSize: 13, marginTop: 12 }}>{postErr}</p>}
               {postMsg && <p style={{ color: LUMO, fontSize: 13, marginTop: 12 }}>{postMsg}</p>}
