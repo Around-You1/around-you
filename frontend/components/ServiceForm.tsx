@@ -636,7 +636,7 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
             <div className="text-lg font-bold text-center break-words">{formData.name || "Your Business"}</div>
           </div>
         )}
-        <CardTitle>{partnerEdit ? "Edit Your Profile" : `${serviceId ? "Edit" : "Add"} ${kind === "nonprofit" ? "NPO / PBO" : kind === "retail" ? "Retail" : "Business/Service"}`}</CardTitle>
+        <CardTitle>{partnerEdit ? "Edit Your Profile" : `${serviceId ? "Edit" : "Add"} ${kind === "nonprofit" ? "NPO / PBO" : kind === "retail" ? "Retail/Shops" : "Business/Service"}`}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">

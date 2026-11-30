@@ -794,7 +794,7 @@ export default function PartnerDashboard() {
   const getEntityTypeName = () => {
     if (entityType === "restaurant") return "Restaurant";
     if (entityType === "service") return "Service";
-    if (entityType === "retail") return "Retail";
+    if (entityType === "retail") return "Retail/Shops";
     if (entityType === "nonprofit") return "NPO / PBO";
     return "Attraction";
   };

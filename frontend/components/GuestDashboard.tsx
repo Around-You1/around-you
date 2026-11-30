@@ -1479,8 +1479,8 @@ export default function GuestDashboard() {
             <TabsList className="flex flex-col w-full gap-2 bg-transparent p-0" style={{ height: "auto" }}>
               <TabsTrigger value="restaurants" className={GREEN_TAB}>Restaurants/Takeaways ({filteredRestaurants.length})</TabsTrigger>
               <TabsTrigger value="services" className={GREEN_TAB}>Business/Services ({bizServices.length})</TabsTrigger>
-              <TabsTrigger value="retail" className={GREEN_TAB}>Retail ({retailServices.length})</TabsTrigger>
               <TabsTrigger value="attractions" className={GREEN_TAB}>Attractions/Activities ({filteredAttractions.length})</TabsTrigger>
+              <TabsTrigger value="retail" className={GREEN_TAB}>Retail/Shops ({retailServices.length})</TabsTrigger>
               <TabsTrigger value="realestate" className={GREEN_TAB}>Real Estate</TabsTrigger>
               {isLocalMode && (
                 <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/Caravan Parks ({localAccommodations.length})</TabsTrigger>

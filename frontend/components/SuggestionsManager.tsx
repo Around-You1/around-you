@@ -11,7 +11,7 @@ const TYPE_LABEL: Record<string, string> = {
   service: "Business / Service",
   attraction: "Attraction / Activity",
   accommodation: "Stay",
-  retail: "Retail",
+  retail: "Retail/Shops",
   nonprofit: "NPO / PBO",
 };
 

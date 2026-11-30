@@ -18,8 +18,8 @@ const CATEGORIES: { key: string; label: string }[] = [
   { key: "restaurant", label: "Restaurant/Takeaway" },
   { key: "service", label: "Business/Service" },
   { key: "attraction", label: "Attraction/Activity" },
+  { key: "retail", label: "Retail/Shops" },
   { key: "estate", label: "Real Estate & Rentals" },
-  { key: "retail", label: "Retail" },
   { key: "nonprofit", label: "NPO / PBO" },
 ];
 

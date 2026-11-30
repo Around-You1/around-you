@@ -42,7 +42,7 @@ const ONBOARDING_PDF: Record<string, string> = {
 // Display-only category label; the internal partner-type keys stay "Services"
 // and "Restaurants".
 const typeLabel = (t: string) =>
-  t === "Services" ? "Business/Services" : t === "Restaurants" ? "Restaurants/Takeaways" : t === "Attractions" ? "Attractions/Activities" : t === "Accommodations" ? "Accommodation/Caravan Parks" : t;
+  t === "Services" ? "Business/Services" : t === "Restaurants" ? "Restaurants/Takeaways" : t === "Attractions" ? "Attractions/Activities" : t === "Accommodations" ? "Accommodation/Caravan Parks" : t === "Retail" ? "Retail/Shops" : t;
 
 const colors = {
   background: "#000000",
@@ -1076,7 +1076,7 @@ export default function RepOnboardingApp() {
         {!partnerType ? (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              {["Accommodations", "Restaurants", "Services", "Retail", "Attractions", "Real Estate & Rentals", "NPO / PBO"].map((type) => (
+              {["Accommodations", "Restaurants", "Services", "Attractions", "Retail", "Real Estate & Rentals", "NPO / PBO"].map((type) => (
                 <button
                   key={type}
                   onClick={() => setPartnerType(type)}

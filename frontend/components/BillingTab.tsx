@@ -170,9 +170,9 @@ const RUN_CATEGORIES: { type: string; label: string }[] = [
   { type: "restaurant", label: "Restaurant" },
   { type: "service", label: "Business" },
   { type: "attraction", label: "Attraction" },
+  { type: "retail", label: "Retail/Shops" },
   { type: "estate_agency", label: "Real Estate" },
   { type: "estate_agent", label: "Estate Agents" },
-  { type: "retail", label: "Retail" },
 ];
 
 function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcoming: Subscription[] }) {

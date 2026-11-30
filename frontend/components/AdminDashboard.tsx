@@ -306,6 +306,12 @@ export default function AdminDashboard() {
               stats={stats.attractionStats}
             />
             <PartnerCategoryMetrics
+              title="Retail/Shops"
+              icon={ShoppingBag}
+              color="#FF9500"
+              stats={stats.retailStats}
+            />
+            <PartnerCategoryMetrics
               title="Estate Agencies"
               icon={Building2}
               color="#AF52DE"
@@ -316,12 +322,6 @@ export default function AdminDashboard() {
               icon={UserRound}
               color="#00C7BE"
               stats={estateStats.agents}
-            />
-            <PartnerCategoryMetrics
-              title="Retail"
-              icon={ShoppingBag}
-              color="#FF9500"
-              stats={stats.retailStats}
             />
             <PartnerCategoryMetrics
               title="NPO / PBO"

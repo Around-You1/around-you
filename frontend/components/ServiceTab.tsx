@@ -126,7 +126,7 @@ export default function ServiceTab({ onUpdate, nonProfit = false, entityKind }: 
             className="bg-[#AEECE4] hover:bg-[#AEECE4]/90 text-black"
           >
             <Plus className="w-4 h-4 mr-2" />
-            Add {kind === "nonprofit" ? "NPO / PBO" : kind === "retail" ? "Retail" : "Business/Service"}
+            Add {kind === "nonprofit" ? "NPO / PBO" : kind === "retail" ? "Retail/Shops" : "Business/Service"}
           </Button>
         </div>
 
