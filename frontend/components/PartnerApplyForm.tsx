@@ -57,7 +57,6 @@ function pricingText(cat: string, _half: boolean): string {
   }
 }
 
-const PROVINCES = ["Eastern Cape", "Free State", "Gauteng", "KwaZulu Natal", "Limpopo", "Mpumalanga", "Northern Cape", "North West", "Western Cape"];
 const PAYMENTS = ["Card", "Cash", "Gaap", "Mobile Tap", "Snap Scan", "Yoco", "Zapper", "iKhokha", "G Pay", "Samsung Pay", "SASSA", "Apple Pay"];
 const ACCESS = ["Wheelchair Access", "Parking Availability"];
 const DIETARY = ["Gluten Free", "Halaal", "Kosher", "Nut Free", "Signature Dish", "Chef Recommendation"];
@@ -89,7 +88,6 @@ const businessSection = (nameLabel: string): Section => ({
     { key: "Contact person", type: "text", top: "contactName", required: true },
     { key: "Contact email", type: "text", top: "contactEmail", required: true },
     { key: "Contact number", type: "text", top: "contactNumber", required: true },
-    { key: "Province", type: "select", options: PROVINCES, top: "province", required: true },
     { key: "Area", type: "text", note: "your town or suburb (optional — we also get this from your postal code)" },
     { key: "Physical address", type: "text", note: "shown to Guests & Locals (hidden if you tick the box below)" },
     { key: "Works from different addresses", type: "multi", options: [
@@ -241,7 +239,6 @@ export default function PartnerApplyForm() {
     const businessName = (vals[nameSpec?.key || ""] || "").trim();
     const province = (vals["Province"] || "").trim();
     if (!businessName) { setErr("Please enter your business name."); return; }
-    if (!province) { setErr("Please select your province."); return; }
     if (!(vals["Contact email"] || "").trim()) { setErr("Please enter a contact email (for your account and invoices)."); return; }
     if (!(vals["Contact number"] || "").trim()) { setErr("Please enter a contact number."); return; }
     if (!(vals["Postal code"] || "").trim()) { setErr("Please enter your postal code — this sets your area."); return; }
