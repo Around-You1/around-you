@@ -359,7 +359,7 @@ export default function AdminDashboard() {
               stats={stats.attractionStats}
             />
             <PartnerCategoryMetrics
-              title="Retail/Shops"
+              title="Retail/​Shops"
               icon={ShoppingBag}
               color="#FF9500"
               stats={stats.retailStats}
@@ -435,18 +435,18 @@ export default function AdminDashboard() {
               <div className="space-y-2">
                 {/* Row 1: primary partner categories */}
                 <TabsList className="grid w-full h-auto! grid-cols-2 sm:grid-cols-4 gap-1">
-                  <TabsTrigger value="accommodations" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Accommodation/Caravan Parks{catBadge("accommodation")}</TabsTrigger>
-                  <TabsTrigger value="restaurants" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Restaurants/Takeaways{catBadge("restaurant")}</TabsTrigger>
-                  <TabsTrigger value="services" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Business/Services{catBadge("service")}</TabsTrigger>
-                  <TabsTrigger value="attractions" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Attractions/Activities{catBadge("attraction")}</TabsTrigger>
+                  <TabsTrigger value="accommodations" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Accommodation/​Caravan Parks{catBadge("accommodation")}</TabsTrigger>
+                  <TabsTrigger value="restaurants" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Restaurants/​Takeaways{catBadge("restaurant")}</TabsTrigger>
+                  <TabsTrigger value="services" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Business/​Services{catBadge("service")}</TabsTrigger>
+                  <TabsTrigger value="attractions" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Attractions/​Activities{catBadge("attraction")}</TabsTrigger>
                 </TabsList>
 
                 {/* Row 2: additional partner categories */}
                 <TabsList className="grid w-full h-auto! grid-cols-4 gap-1">
-                  <TabsTrigger value="retail" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Retail/Shops{catBadge("retail")}</TabsTrigger>
+                  <TabsTrigger value="retail" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Retail/​Shops{catBadge("retail")}</TabsTrigger>
                   <TabsTrigger value="realestate" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Real Estate{catBadge("estate")}</TabsTrigger>
                   <TabsTrigger value="nonprofit" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">NPO / PBO{catBadge("nonprofit")}</TabsTrigger>
-                  <TabsTrigger value="marketsevents" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Markets/Events</TabsTrigger>
+                  <TabsTrigger value="marketsevents" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Markets/​Events</TabsTrigger>
                 </TabsList>
 
                 {/* Row 2: admin sections */}

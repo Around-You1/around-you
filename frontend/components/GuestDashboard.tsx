@@ -774,7 +774,7 @@ export default function GuestDashboard() {
   const fallbackSpan = <OptedOut />;
 
   // NPO / PBO businesses are services flagged is_nonprofit; split them out of
-  // Business/Services into their own tab, sharing one card renderer.
+  // Business/​Services into their own tab, sharing one card renderer.
   const bizServices = filteredServices;
   const retailServices = filteredRetail;
   const npoServices = filteredNpo;
@@ -1519,16 +1519,16 @@ export default function GuestDashboard() {
 
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setTimeout(() => signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} className="w-full space-y-2">
             <TabsList className="flex flex-col w-full gap-2 bg-transparent p-0" style={{ height: "auto" }}>
-              <TabsTrigger value="restaurants" className={GREEN_TAB}>Restaurants/Takeaways ({filteredRestaurants.length})</TabsTrigger>
-              <TabsTrigger value="services" className={GREEN_TAB}>Business/Services ({bizServices.length})</TabsTrigger>
-              <TabsTrigger value="attractions" className={GREEN_TAB}>Attractions/Activities ({filteredAttractions.length})</TabsTrigger>
-              <TabsTrigger value="retail" className={GREEN_TAB}>Retail/Shops ({retailServices.length})</TabsTrigger>
+              <TabsTrigger value="restaurants" className={GREEN_TAB}>Restaurants/​Takeaways ({filteredRestaurants.length})</TabsTrigger>
+              <TabsTrigger value="services" className={GREEN_TAB}>Business/​Services ({bizServices.length})</TabsTrigger>
+              <TabsTrigger value="attractions" className={GREEN_TAB}>Attractions/​Activities ({filteredAttractions.length})</TabsTrigger>
+              <TabsTrigger value="retail" className={GREEN_TAB}>Retail/​Shops ({retailServices.length})</TabsTrigger>
               <TabsTrigger value="realestate" className={GREEN_TAB}>Real Estate</TabsTrigger>
               {isLocalMode && (
-                <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/Caravan Parks ({localAccommodations.length})</TabsTrigger>
+                <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/​Caravan Parks ({localAccommodations.length})</TabsTrigger>
               )}
               <TabsTrigger value="nonprofit" className={GREEN_TAB}>NPO / PBO ({npoServices.length})</TabsTrigger>
-              <TabsTrigger value="marketsevents" className={GREEN_TAB}>Markets/Events ({marketsEventsServices.length})</TabsTrigger>
+              <TabsTrigger value="marketsevents" className={GREEN_TAB}>Markets/​Events ({marketsEventsServices.length})</TabsTrigger>
             </TabsList>
             <div ref={signOutAnchorRef} className="scroll-mt-2">
               <Button variant="outline" className="w-full" onClick={async () => { await signOut(); window.location.href = "/"; }}>Sign out</Button>
