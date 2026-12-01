@@ -104,29 +104,9 @@ func ListNearby(ctx context.Context, req *ListNearbyRequest) (*ListResponse, err
 	if err != nil {
 		return nil, err
 	}
-	// Resolve the point to search FROM: real GPS when supplied, else the centre
-	// of the searcher's postal code (a Local Guest gives only a postal code).
-	searchLat, searchLng, haveSearch := appdb.SearcherCoords(req.Latitude, req.Longitude, req.PostalCode)
-	wantPostal := strings.ToLower(strings.TrimSpace(req.PostalCode))
-	radius := req.RadiusKm
-	if radius <= 0 {
-		radius = 50
-	}
-	out := make([]appdb.ServiceData, 0, len(all))
-	for _, s := range all {
-		// This endpoint serves the dedicated NPO / PBO table, so every row belongs
-		// here — there is no is_nonprofit split to apply (that filter only makes
-		// sense on the shared services table). Filtering by it here wrongly
-		// dropped migrated rows whose is_nonprofit flag was still set.
-		// Every partner is matched by real distance. A fixed partner uses its own
-		// coordinates; a mobile or un-geocoded partner is placed at the centre of
-		// its postal code. Exact postal code is kept as a safety net for codes not
-		// yet in the centroid table.
-		if appdb.WithinRadius(searchLat, searchLng, haveSearch, s.Latitude, s.Longitude, s.PostalCode, wantPostal, radius) {
-			out = append(out, s)
-		}
-	}
-	return &ListResponse{Services: publicize(ctx, out)}, nil
+	// Markets / Events are shown to every Guest and Local regardless of distance
+	// (there is no location field yet) — return all active listings.
+	return &ListResponse{Services: publicize(ctx, all)}, nil
 }
 
 //encore:api auth method=GET path=/service/get

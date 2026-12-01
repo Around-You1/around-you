@@ -83,7 +83,7 @@ interface RatingSummary {
   myRating?: number;
 }
 
-type RatableType = "restaurant" | "service" | "attraction" | "retail" | "nonprofit";
+type RatableType = "restaurant" | "service" | "attraction" | "retail" | "nonprofit" | "marketsevents";
 type BookItem = { name: string; price: number; duration: number };
 
 const ratingKey = (entityType: string, entityId: number | string) =>
@@ -143,6 +143,8 @@ export default function GuestDashboard() {
   const [nonprofits, setNonprofits] = useState<ServiceData[]>([]);
   const [filteredRetail, setFilteredRetail] = useState<ServiceData[]>([]);
   const [filteredNpo, setFilteredNpo] = useState<ServiceData[]>([]);
+  const [marketsEvents, setMarketsEvents] = useState<ServiceData[]>([]);
+  const [filteredMarketsEvents, setFilteredMarketsEvents] = useState<ServiceData[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [minRating, setMinRating] = useState(0); // 0 = Any; else 3 / 4 / 4.5
   const [sortBy, setSortBy] = useState<"alphabetical" | "discounts" | "stampcards">("alphabetical");
@@ -472,7 +474,8 @@ export default function GuestDashboard() {
     setFilteredAttractions(applyAll("attraction", attractions, (a) => a.attractionType || []));
     setFilteredRetail(applyAll("retail", retail, (s) => s.serviceCategories || []));
     setFilteredNpo(applyAll("nonprofit", nonprofits, (s) => s.serviceCategories || []));
-  }, [searchQuery, restaurants, services, attractions, retail, nonprofits, ratings, minRating, sortBy, isLocalMode]);
+    setFilteredMarketsEvents(applyAll("marketsevents", marketsEvents, (s) => s.serviceCategories || []));
+  }, [searchQuery, restaurants, services, attractions, retail, nonprofits, marketsEvents, ratings, minRating, sortBy, isLocalMode]);
 
   // Best-effort search analytics: fire a (debounced) search event when the user
   // searches, distinguishing zero-result searches. Query text is not sent.
@@ -552,13 +555,16 @@ export default function GuestDashboard() {
   // unavailable, the backend falls back to a postal-code match for everyone.
   const loadPartnersByArea = async () => {
     const backend = getAuthenticatedBackend();
-    const apply = (r: any, s: any, a: any, ret: any, npo: any) => {
+    const apply = (r: any, s: any, a: any, ret: any, npo: any, me: any) => {
       // Locals never have a test guesthouse, so they never see test partners.
       const rr = filterTestVisibility(r.restaurants, false);
       const ss = filterTestVisibility(s.services, false);
       const aa = filterTestVisibility(a.attractions, false);
       const retl = filterTestVisibility(ret.services, false);
       const npol = filterTestVisibility(npo.services, false);
+      const mel = filterTestVisibility(me.services, false);
+      setMarketsEvents(mel);
+      setFilteredMarketsEvents(mel);
       setRestaurants(rr);
       setServices(ss);
       setAttractions(aa);
@@ -590,14 +596,15 @@ export default function GuestDashboard() {
       }
       const lat = coords ? coords.latitude : 0;
       const lng = coords ? coords.longitude : 0;
-      const [r, s, ret, npo, a] = await Promise.all([
+      const [r, s, ret, npo, a, me] = await Promise.all([
         backend.restaurant.listNearby({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal }),
         backend.service.listNearby({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal, nonProfit: false }),
         backend.retail.listNearby({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal }),
         backend.nonprofit.listNearby({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal }),
         backend.attraction.listNearby({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal }),
+        backend.marketsevents.listNearby({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal }),
       ]);
-      apply(r, s, a, ret, npo);
+      apply(r, s, a, ret, npo, me);
       // Accommodations that ticked "Also Show Accommodation to Locals".
       try {
         const acc = await backend.accommodation.nearbyForLocals({ latitude: lat, longitude: lng, radiusKm: radiusKm[0], postalCode: localPostal });
@@ -619,12 +626,13 @@ export default function GuestDashboard() {
     if (accommodation!.latitude == null || accommodation!.longitude == null) return;
     try {
       const backend = getAuthenticatedBackend();
-      const [restaurantData, serviceData, retailData, npoData, attractionData] = await Promise.all([
+      const [restaurantData, serviceData, retailData, npoData, attractionData, marketsEventsData] = await Promise.all([
         backend.restaurant.listNearby({ latitude: accommodation!.latitude, longitude: accommodation!.longitude, radiusKm: radiusKm[0], postalCode: accommodation!.postalCode || "" }),
         backend.service.listNearby({ latitude: accommodation!.latitude, longitude: accommodation!.longitude, radiusKm: radiusKm[0], postalCode: accommodation!.postalCode || "", nonProfit: false }),
         backend.retail.listNearby({ latitude: accommodation!.latitude, longitude: accommodation!.longitude, radiusKm: radiusKm[0], postalCode: accommodation!.postalCode || "" }),
         backend.nonprofit.listNearby({ latitude: accommodation!.latitude, longitude: accommodation!.longitude, radiusKm: radiusKm[0], postalCode: accommodation!.postalCode || "" }),
         backend.attraction.listNearby({ latitude: accommodation!.latitude, longitude: accommodation!.longitude, radiusKm: radiusKm[0], postalCode: accommodation!.postalCode || "" }),
+        backend.marketsevents.listNearby({ latitude: accommodation!.latitude, longitude: accommodation!.longitude, radiusKm: radiusKm[0], postalCode: accommodation!.postalCode || "" }),
       ]);
       // Only the Test Guesthouse sees test partners; everyone else never does.
       const showOnlyTest = isTestName(accommodation!.name);
@@ -632,6 +640,9 @@ export default function GuestDashboard() {
       const ss = filterTestVisibility((serviceData as any).services || [], showOnlyTest);
       const retl = filterTestVisibility((retailData as any).services || [], showOnlyTest);
       const npol = filterTestVisibility((npoData as any).services || [], showOnlyTest);
+      const mel = filterTestVisibility((marketsEventsData as any).services || [], showOnlyTest);
+      setMarketsEvents(mel);
+      setFilteredMarketsEvents(mel);
       const aa = filterTestVisibility(attractionData.attractions, showOnlyTest);
       setRestaurants(rr);
       setServices(ss);
@@ -738,9 +749,11 @@ export default function GuestDashboard() {
   const bizServices = filteredServices;
   const retailServices = filteredRetail;
   const npoServices = filteredNpo;
-  const renderServiceCard = (service: ServiceData, entityType: "service" | "retail" | "nonprofit" = "service") => {
+  const marketsEventsServices = filteredMarketsEvents;
+  const renderServiceCard = (service: ServiceData, entityType: "service" | "retail" | "nonprofit" | "marketsevents" = "service") => {
     const isNpo = entityType === "nonprofit";
     const isRetail = entityType === "retail";
+    const isMarketsEvents = entityType === "marketsevents";
     // Retail "Discount / My Stamp Card" specials visible to THIS audience
     // (Guest page: guest+both; Local page: local+both), enabled, with text.
     const audienceOk = (a: string) => a === "both" || (isLocalMode ? a === "local" : a === "guest");
@@ -788,7 +801,7 @@ export default function GuestDashboard() {
                                 Click here to book at this establishment.
                               </Button>
                             )}
-                            {BOOKINGS_ENABLED && !isNpo && !isRetail && <RestaurantPreOrder entity={service as any} entityType={entityType} />}
+                            {BOOKINGS_ENABLED && !isNpo && !isRetail && !isMarketsEvents && <RestaurantPreOrder entity={service as any} entityType={entityType as "restaurant" | "service" | "attraction"} />}
                             {discOffered(service) && (
                               <Button
                                 size="sm"
@@ -1486,6 +1499,7 @@ export default function GuestDashboard() {
                 <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/Caravan Parks ({localAccommodations.length})</TabsTrigger>
               )}
               <TabsTrigger value="nonprofit" className={GREEN_TAB}>NPO / PBO ({npoServices.length})</TabsTrigger>
+              <TabsTrigger value="marketsevents" className={GREEN_TAB}>Markets/Events ({marketsEventsServices.length})</TabsTrigger>
             </TabsList>
             <div ref={signOutAnchorRef} className="scroll-mt-2">
               <Button variant="outline" className="w-full" onClick={async () => { await signOut(); window.location.href = "/"; }}>Sign out</Button>
@@ -1614,6 +1628,20 @@ export default function GuestDashboard() {
               ) : (
                 <div className="space-y-2">
                   {npoServices.map((s) => renderServiceCard(s, "nonprofit"))}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="marketsevents" className="space-y-2 mt-3" {...swipeHandlers}>
+              {marketsEventsServices.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center text-muted-foreground">
+                    {searchQuery.trim() ? "No Markets / Events listings match your search" : "No Markets / Events listings yet"}
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2">
+                  {marketsEventsServices.map((s) => renderServiceCard(s, "marketsevents"))}
                 </div>
               )}
             </TabsContent>

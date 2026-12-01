@@ -170,7 +170,7 @@ func (s *MarketsEventsStore) ListByMunicipality(ctx context.Context, area string
 func (s *MarketsEventsStore) ListNearby(ctx context.Context) ([]appdb.ServiceData, error) {
 	return marketsEventsNearbyCache.Get("all", func() ([]appdb.ServiceData, error) {
 	rows, err := appdb.SQLDB.QueryContext(ctx,
-		"SELECT "+marketsEventsColumns+" FROM markets_events WHERE is_active = true AND (works_from_client_address = true OR (latitude IS NOT NULL AND longitude IS NOT NULL) OR COALESCE(postal_code, '') <> '')")
+		"SELECT "+marketsEventsColumns+" FROM markets_events WHERE is_active = true")
 	if err != nil {
 		return nil, err
 	}
