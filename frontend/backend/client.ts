@@ -344,10 +344,10 @@ export const backend = {
     // Resolve a scanned profile code to its partner (no sign-in needed).
     resolve: (req: { code: string }) => request("GET", "/public/resolve", { query: req }),
     restaurant: (req: { id: number }) => request("GET", "/public/restaurant", { query: req }),
-    service: (req: { id: number }) => request("GET", "/public/service", { query: req }),
-    attraction: (req: { id: number }) => request("GET", "/public/attraction", { query: req }),
-    retail: (req: { id: number }) => request("GET", "/public/retail", { query: req }),
-    nonprofit: (req: { id: number }) => request("GET", "/public/nonprofit", { query: req }),
+    service: (req: { id: number }) => request("GET", "/public/service", { query: { serviceId: req.id } }),
+    attraction: (req: { id: number }) => request("GET", "/public/attraction", { query: { attractionId: req.id } }),
+    retail: (req: { id: number }) => request("GET", "/public/retail", { query: { serviceId: req.id } }),
+    nonprofit: (req: { id: number }) => request("GET", "/public/nonprofit", { query: { serviceId: req.id } }),
     accommodation: (req: { id: number }) => request("GET", "/public/accommodation", { query: req }),
   },
   events: {

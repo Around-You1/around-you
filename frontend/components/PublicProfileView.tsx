@@ -314,12 +314,6 @@ export default function PublicProfileView({ presetEntity, presetType, showBack =
           </>
         ) : null}
 
-        {(entity.wifiNetwork || entity.wifiName) ? (
-          <>
-            <div style={sectionTitle}>Wi-Fi</div>
-            <WifiConnect name={entity.wifiNetwork || entity.wifiName} password={entity.wifiPassword} />
-          </>
-        ) : null}
 
         {(entity.socialsWebsite || entity.website || entity.socialsFacebook || entity.facebook || entity.socialsInstagram || entity.instagram) ? (
           <>
