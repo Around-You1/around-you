@@ -34,6 +34,7 @@ import (
 	"backend_encore/app/loyalty"
 	"backend_encore/app/moderation"
 	"backend_encore/app/nonprofit"
+	"backend_encore/app/marketsevents"
 	"backend_encore/app/onboardingextract"
 	"backend_encore/app/partnerapp"
 	"backend_encore/app/preorder"
@@ -173,6 +174,7 @@ func main() {
 	r.public("GET /public/attraction", httpx.Query(attraction.Get))
 	r.public("GET /public/retail", httpx.Query(retail.Get))
 	r.public("GET /public/nonprofit", httpx.Query(nonprofit.Get))
+	r.public("GET /public/marketsevents", httpx.Query(marketsevents.Get))
 	r.public("GET /public/accommodation", httpx.Query(accommodation.Get))
 	r.auth("GET /analytics/rep-activity", httpx.Empty(analytics.RepActivityReport))
 	r.auth("GET /analytics/reps", httpx.Empty(analytics.RepsAnalytics))
@@ -286,6 +288,19 @@ func main() {
 	r.auth("GET /nonprofit/template", httpx.Empty(nonprofit.Template))
 	r.auth("GET /nonprofit/export", httpx.Empty(nonprofit.ExportServices))
 	r.staff("POST /nonprofit/import", httpx.Body(nonprofit.ImportServices))
+	r.auth("GET /marketsevents", httpx.Query(marketsevents.List))
+	r.auth("GET /marketsevents/by-municipality", httpx.Query(marketsevents.ListByMunicipality))
+	r.auth("GET /marketsevents/nearby", httpx.Query(marketsevents.ListNearby))
+	r.auth("GET /marketsevents/get", httpx.Query(marketsevents.Get))
+	r.staff("POST /marketsevents", httpx.Body(marketsevents.Create))
+	r.auth("PUT /marketsevents", httpx.Body(marketsevents.Update))
+	r.staff("DELETE /marketsevents", httpx.Body(marketsevents.DeleteService))
+	r.auth("GET /marketsevents/partner-code", httpx.Query(marketsevents.GetPartnerCode))
+	r.staff("POST /marketsevents/partner-code/regenerate", httpx.Body(marketsevents.RegeneratePartnerCode))
+	r.staff("POST /marketsevents/partner-code/toggle", httpx.Body(marketsevents.TogglePartnerCode))
+	r.auth("GET /marketsevents/template", httpx.Empty(marketsevents.Template))
+	r.auth("GET /marketsevents/export", httpx.Empty(marketsevents.ExportServices))
+	r.staff("POST /marketsevents/import", httpx.Body(marketsevents.ImportServices))
 
 	// ---- Attraction (auth) -------------------------------------------------
 	r.auth("GET /attraction", httpx.Query(attraction.List))

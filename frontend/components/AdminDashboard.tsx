@@ -20,6 +20,7 @@ import ModerationTab from "../components/ModerationTab";
 import ArchivedTab from "../components/ArchivedTab";
 import CouncillorsTab from "../components/CouncillorsTab";
 import EstateTab from "../components/EstateTab";
+import MarketsEventsTab from "../components/MarketsEventsTab";
 import { ShieldAlert } from "lucide-react";
 
 // Shrink an image file in the browser to a ~1600px JPEG data URL, so push
@@ -441,10 +442,11 @@ export default function AdminDashboard() {
                 </TabsList>
 
                 {/* Row 2: additional partner categories */}
-                <TabsList className="grid w-full h-auto! grid-cols-3 gap-1">
+                <TabsList className="grid w-full h-auto! grid-cols-4 gap-1">
                   <TabsTrigger value="retail" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Retail/Shops{catBadge("retail")}</TabsTrigger>
                   <TabsTrigger value="realestate" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Real Estate{catBadge("estate")}</TabsTrigger>
                   <TabsTrigger value="nonprofit" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">NPO / PBO{catBadge("nonprofit")}</TabsTrigger>
+                  <TabsTrigger value="marketsevents" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Markets/Events</TabsTrigger>
                 </TabsList>
 
                 {/* Row 2: admin sections */}
@@ -524,6 +526,10 @@ export default function AdminDashboard() {
 
               <TabsContent value="nonprofit">
                 <ServiceTab entityKind="nonprofit" onUpdate={loadStats} />
+              </TabsContent>
+
+              <TabsContent value="marketsevents">
+                <MarketsEventsTab onUpdate={loadStats} />
               </TabsContent>
             </Tabs>
           </CardContent>

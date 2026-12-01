@@ -7,3 +7,6 @@ backend/ANTHROPIC_API_KEY=sk-ant-.txt
 *sk-ant-*
 backup-log.txt
 *.bak
+
+# local backend build-verify archive (not for commit)
+backend-verify.tgz

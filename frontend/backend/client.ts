@@ -97,7 +97,7 @@ function safeJson(text: string): any {
 // `deleteKey`/`exportKey`/`importKey` match the Go handler method names the
 // components call.
 function partnerEntity(
-  singular: "restaurant" | "service" | "attraction" | "retail" | "nonprofit",
+  singular: "restaurant" | "service" | "attraction" | "retail" | "nonprofit" | "marketsevents",
   keys: { del: string; export: string; import: string; getIdParam?: string }
 ) {
   const base = `/${singular}`;
@@ -520,6 +520,12 @@ export const backend = {
     del: "deleteNonprofit",
     export: "exportNonprofit",
     import: "importNonprofit",
+    getIdParam: "serviceId",
+  }),
+  marketsevents: partnerEntity("marketsevents", {
+    del: "deleteMarketsevents",
+    export: "exportMarketsevents",
+    import: "importMarketsevents",
     getIdParam: "serviceId",
   }),
   attraction: partnerEntity("attraction", {

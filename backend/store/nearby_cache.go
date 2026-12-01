@@ -18,6 +18,7 @@ var (
 	serviceNearbyCache    = cache.NewTTL[string, []appdb.ServiceData](nearbyTTL)
 	retailNearbyCache     = cache.NewTTL[string, []appdb.ServiceData](nearbyTTL)
 	nonprofitNearbyCache  = cache.NewTTL[string, []appdb.ServiceData](nearbyTTL)
+	marketsEventsNearbyCache = cache.NewTTL[string, []appdb.ServiceData](nearbyTTL)
 	attractionNearbyCache = cache.NewTTL[string, []appdb.AttractionData](nearbyTTL)
 	accommodationLocalsCache = cache.NewTTL[string, []appdb.Accommodation](nearbyTTL)
 )
