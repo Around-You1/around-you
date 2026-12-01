@@ -204,9 +204,9 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-7xl mx-auto space-y-8">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-4xl font-bold text-foreground">Admin Dashboard</h1>
+        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <h1 className="text-3xl sm:text-4xl font-bold text-foreground">Admin Dashboard</h1>
             {modOpenCount + pendingTotal + pendingReps > 0 && (
               <span
                 title={`${pendingTotal} pending partner application${pendingTotal === 1 ? "" : "s"} · ${pendingReps} pending agent application${pendingReps === 1 ? "" : "s"} · ${modOpenCount} flagged item${modOpenCount === 1 ? "" : "s"} to review`}
