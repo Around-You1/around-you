@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Phone, ExternalLink, Tag, ChevronDown, ChevronLeft, ChevronRight, Search, Eye, EyeOff, MapPin, Globe, Instagram, Twitter, Youtube, Music, Star, Bell } from "lucide-react";
+import { Phone, ExternalLink, Tag, ChevronDown, ChevronLeft, ChevronRight, Search, Mic, Eye, EyeOff, MapPin, Globe, Instagram, Twitter, Youtube, Music, Star, Bell } from "lucide-react";
 import AddressDropdown from "../components/AddressDropdown";
 import DirectionsDropdown from "../components/DirectionsDropdown";
 import AddressDirectionsButton from "../components/AddressDirectionsButton";
@@ -146,6 +146,35 @@ export default function GuestDashboard() {
   const [marketsEvents, setMarketsEvents] = useState<ServiceData[]>([]);
   const [filteredMarketsEvents, setFilteredMarketsEvents] = useState<ServiceData[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  useEffect(() => {
+    const SR = typeof window !== "undefined" ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : null;
+    setVoiceSupported(Boolean(SR));
+  }, []);
+  const startVoiceSearch = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return;
+    if (voiceListening && recognitionRef.current) { try { recognitionRef.current.stop(); } catch { /* ignore */ } return; }
+    try {
+      const rec = new SR();
+      recognitionRef.current = rec;
+      rec.lang = "en-ZA";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (e: any) => {
+        const transcript = e?.results?.[0]?.[0]?.transcript || "";
+        if (transcript) setSearchQuery(transcript);
+      };
+      rec.onerror = () => setVoiceListening(false);
+      rec.onend = () => setVoiceListening(false);
+      setVoiceListening(true);
+      rec.start();
+    } catch {
+      setVoiceListening(false);
+    }
+  };
   const [minRating, setMinRating] = useState(0); // 0 = Any; else 3 / 4 / 4.5
   const [sortBy, setSortBy] = useState<"alphabetical" | "discounts" | "stampcards">("alphabetical");
   const [radiusKm, setRadiusKm] = useState([10]);
@@ -1530,11 +1559,22 @@ export default function GuestDashboard() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
-                placeholder="Search…"
+                placeholder={voiceListening ? "Listening…" : "Search…"}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`pl-10 border-brand focus-visible:border-brand${searchQuery ? " text-brand" : ""}`}
+                className={`pl-10 ${voiceSupported ? "pr-10" : ""} border-brand focus-visible:border-brand${searchQuery ? " text-brand" : ""}`}
               />
+              {voiceSupported && (
+                <button
+                  type="button"
+                  onClick={startVoiceSearch}
+                  aria-label={voiceListening ? "Stop voice search" : "Search by voice"}
+                  title={voiceListening ? "Stop" : "Search by voice"}
+                  className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-full transition-colors ${voiceListening ? "bg-brand text-brand-foreground animate-pulse" : "text-muted-foreground hover:text-brand"}`}
+                >
+                  <Mic className="w-4 h-4" />
+                </button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground leading-snug whitespace-normal break-words">
               Search restaurants, business/services and attractions by name, cuisine, category or description.
