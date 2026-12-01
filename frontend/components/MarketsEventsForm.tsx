@@ -108,6 +108,8 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
         <CardTitle>{marketsEventsId ? "Edit" : "Add"} Markets / Events partner</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
+        <OfficialUseSection data={officialUse} onChange={setOfficialUse} showCharity={false} />
+
         <div className="space-y-1">
           <Label htmlFor="me-name">Organisation / Market name *</Label>
           <Input
@@ -124,7 +126,6 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
           {imageUrl ? <p className="text-xs text-muted-foreground">Image attached.</p> : null}
         </div>
 
-        <OfficialUseSection data={officialUse} onChange={setOfficialUse} showCharity={false} />
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
