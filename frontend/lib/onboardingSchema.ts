@@ -69,7 +69,7 @@ export const SERVICE_CATEGORY_GROUPS: CategoryGroup[] = [
   { label: "Home & Property", options: ["Architecture", "Cleaning Services", "Gardening & Landscaping", "Home Security", "Interior Design & Décor", "Laundry", "Pest Control", "Pet Sitting", "House Sitting"] },
   { label: "Leisure & Experiences", options: ["Arts & Culture", "Events & Entertainment", "Fitness & Gyms", "Kids Activities", "Sport Clubs", "Tours & Activities"] },
   { label: "Safety", options: ["Emergency Services", "Fire & Safety Equipment", "First Aid Training", "Medical Services", "Occupational Health", "Pharmacies", "Security Services", "Veterinary"] },
-  { label: "Services & Trades", options: ["Appliance Repairs", "Carpenters", "Electricians", "Gas Provider/Refill", "Handyman Services", "Locksmiths", "Mechanics", "Painters", "Plumbers", "Welders"] },
+  { label: "Services & Trades", options: ["Appliance Repairs", "Carpenters", "Civils", "Construction", "Electricians", "Gas Provider/Refill", "Handyman Services", "Locksmiths", "Mechanics", "Painters", "Plumbers", "Welders"] },
   { label: "Transport", options: ["Delivery & Courier Services", "Equipment Hire", "Freight & Haulage", "Logistics Support", "Moving Services", "Shuttle Services", "Taxi & Ride Hailing", "Towing Services", "Trailer Hire", "Vehicle Rentals"] },
 ];
 

@@ -193,6 +193,8 @@ const CATEGORY_GROUPS = [
     subcategories: [
       "Appliance Repairs",
       "Carpenters",
+      "Civils",
+      "Construction",
       "Electricians",
       "Gas Provider/Refill",
       "Handyman Services",

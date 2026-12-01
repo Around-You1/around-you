@@ -145,6 +145,8 @@ const CATEGORY_GROUPS: CategoryGroup[] = [
     subcategories: [
       "Appliance Repairs",
       "Carpenters",
+      "Civils",
+      "Construction",
       "Electricians",
       "Gas Provider/Refill",
       "Handyman Services",
