@@ -81,7 +81,8 @@ const retailColumns = `
 	COALESCE(npo_number, '') as npo_number,
 	COALESCE(pbo_number, '') as pbo_number,
 	COALESCE(brand_color, '') as brand_color,
-	COALESCE(specials, '[]'::jsonb) as specials
+	COALESCE(specials, '[]'::jsonb) as specials,
+	COALESCE(is_shop, false) as is_shop
 `
 
 type retailScanner interface {
@@ -126,6 +127,7 @@ func scanRetail(row retailScanner) (*appdb.ServiceData, error) {
 		&s.PboNumber,
 		&s.BrandColor,
 		&s.Specials,
+		&s.IsShop,
 	)
 	if err != nil {
 		return nil, err
@@ -225,12 +227,13 @@ func (s *RetailStore) Create(ctx context.Context, in *appdb.ServiceData) (*appdb
 			pre_order_items,
 			npo_number, pbo_number, brand_color,
 			payment_ikhokha, payment_gpay, payment_samsungpay, payment_sassa, payment_applepay,
-			specials
+			specials,
+			is_shop
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,
 			$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,
 			$51,$52,$53,$54,$55,$56,$57,$58,$59,$60,$61,$62,$63,$64,$65,$66,$67,$68,$69,$70,
-			$71
+			$71,$72
 		)
 		RETURNING `+retailColumns,
 		in.Name, in.Address, in.Latitude, in.Longitude, in.Country, in.Province, in.Area, in.PostalCode,
@@ -258,6 +261,7 @@ func (s *RetailStore) Create(ctx context.Context, in *appdb.ServiceData) (*appdb
 		in.NpoNumber, in.PboNumber, in.BrandColor,
 		in.PaymentIkhokha, in.PaymentGpay, in.PaymentSamsungpay, in.PaymentSassa, in.PaymentApplepay,
 		in.Specials,
+		in.IsShop,
 	)
 	return scanRetail(row)
 }
@@ -267,6 +271,7 @@ type RetailPatch struct {
 	Address           *string
 	AccountingAddress *string
 	IsNonProfit       *bool
+	IsShop            *bool
 	NpoNumber         *string
 	PboNumber         *string
 	BrandColor        *string
@@ -361,6 +366,9 @@ func (s *RetailStore) Update(ctx context.Context, id int64, patch RetailPatch) (
 	}
 	if patch.IsNonProfit != nil {
 		sets = append(sets, "is_nonprofit = "+arg(*patch.IsNonProfit))
+	}
+	if patch.IsShop != nil {
+		sets = append(sets, "is_shop = "+arg(*patch.IsShop))
 	}
 	if patch.NpoNumber != nil {
 		sets = append(sets, "npo_number = "+arg(*patch.NpoNumber))

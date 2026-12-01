@@ -558,6 +558,7 @@ export default function RepOnboardingApp() {
   const router = useRouter();
   const repSession = getRepSession();
   const [partnerType, setPartnerType] = useState(null); // "Accommodations" | "Restaurants" | "Services" | "Attractions"
+  const [isShop, setIsShop] = useState(false); // Retail (false, R500) vs Shops (true, R150)
   const [linkCopied, setLinkCopied] = useState(false);
   const copyApplyLink = () => {
     const url = `${window.location.origin}/apply?rep=${encodeURIComponent(repSession.repCode || "")}`;
@@ -906,7 +907,7 @@ export default function RepOnboardingApp() {
           companyRegNumber: data.companyRegNumber || "",
           companyVatNumber: data.companyVatNumber || "",
           ...(isNpo ? { npoNumber: data.npoNumber || "", pboNumber: data.pboNumber || "" } : {}),
-          ...(isRetail ? { specials: specials
+          ...(isRetail ? { isShop, specials: specials
             .filter((sp) => sp.line1.trim())
             .map((sp) => ({
               id: sp.id || newSpecialId(),
@@ -1392,7 +1393,7 @@ export default function RepOnboardingApp() {
                       onChange={(next) => setVisibility(next)}
                     />
                     <p style={{ fontSize: 12, color: colors.textSecondary, marginTop: 6, marginBottom: 10 }}>
-                      <b style={{ color: colors.textPrimary }}>Monthly cost:</b> {isNpo ? "Free — no monthly fee for registered NPO / PBO organisations." : isRetail ? "R500/month." : isRestaurant ? "Restaurants R300/month · Takeaways (not tagged \"Restaurant\") R150/month." : isAccommodation ? "From R200/month — see unit pricing below." : "R150/month."}
+                      <b style={{ color: colors.textPrimary }}>Monthly cost:</b> {isNpo ? "Free — no monthly fee for registered NPO / PBO organisations." : isRetail ? (isShop ? "R150/month (Shop)." : "R500/month (Retail).") : isRestaurant ? "Restaurants R300/month · Takeaways (not tagged \"Restaurant\") R150/month." : isAccommodation ? "From R200/month — see unit pricing below." : "R150/month."}
                     </p>
                   </>
                 )}
@@ -1585,6 +1586,17 @@ export default function RepOnboardingApp() {
                 )}
                 {isRetail && (
                   <>
+                    <SectionTitle>Billing type</SectionTitle>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+                      <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                        <input type="checkbox" checked={!isShop} onChange={() => setIsShop(false)} />
+                        <span>Retail <span style={{ color: colors.textSecondary }}>— R500/month</span></span>
+                      </label>
+                      <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                        <input type="checkbox" checked={isShop} onChange={() => setIsShop(true)} />
+                        <span>Shops <span style={{ color: colors.textSecondary }}>— R150/month</span></span>
+                      </label>
+                    </div>
                     <SectionTitle>Discount / Specials</SectionTitle>
                     <p style={{ fontSize: 12, color: colors.textSecondary, marginTop: -6, marginBottom: 10 }}>
                       Add Discounts or My Stamp Card specials. Tick &ldquo;Show on Guest/Local pages&rdquo; to publish one and

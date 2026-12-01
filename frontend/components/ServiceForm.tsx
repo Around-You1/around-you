@@ -207,6 +207,7 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
     address: "",
     accountingAddress: "",
     isNonProfit: kind === "nonprofit",
+    isShop: false,
     latitude: "",
     worksFromClientAddress: false,
     longitude: "",
@@ -311,6 +312,7 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
         address: data.address,
         accountingAddress: data.accountingAddress || "",
         isNonProfit: data.isNonProfit ?? (kind === "nonprofit"),
+        isShop: data.isShop ?? false,
         latitude: data.latitude != null ? String(data.latitude) : "",
         worksFromClientAddress: data.worksFromClientAddress ?? false,
         longitude: data.longitude != null ? String(data.longitude) : "",
@@ -458,7 +460,7 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
           localDiscountCode: formData.localDiscountCode || undefined,
           discountEnabled: formData.discountEnabled,
           localDiscountEnabled: formData.localDiscountEnabled,
-          ...(kind === "retail" ? { specials: cleanSpecials(formData.specials) } : {}),
+          ...(kind === "retail" ? { specials: cleanSpecials(formData.specials), isShop: formData.isShop } : {}),
           description: formData.description || undefined,
           tradingHours: formData.tradingHours || undefined,
           publicHolidays: formData.publicHolidays || undefined,
@@ -532,7 +534,7 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
           localDiscountCode: formData.localDiscountCode || undefined,
           discountEnabled: formData.discountEnabled,
           localDiscountEnabled: formData.localDiscountEnabled,
-          ...(kind === "retail" ? { specials: cleanSpecials(formData.specials) } : {}),
+          ...(kind === "retail" ? { specials: cleanSpecials(formData.specials), isShop: formData.isShop } : {}),
           description: formData.description || undefined,
           tradingHours: formData.tradingHours || undefined,
           publicHolidays: formData.publicHolidays || undefined,
@@ -643,6 +645,20 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           {!partnerEdit && <OfficialUseSection data={officialUse} onChange={setOfficialUse} address={formData.accountingAddress} onAddressChange={(v) => setFormData({ ...formData, accountingAddress: v })} />}
+          {kind === "retail" && (
+            <div className="rounded-md border border-border p-3 space-y-2">
+              <p className="text-sm font-semibold text-foreground">Billing type</p>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Checkbox checked={!formData.isShop} onCheckedChange={() => setFormData((f) => ({ ...f, isShop: false }))} />
+                <span className="text-sm">Retail <span className="text-muted-foreground">— R500/month</span></span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Checkbox checked={formData.isShop} onCheckedChange={() => setFormData((f) => ({ ...f, isShop: true }))} />
+                <span className="text-sm">Shops <span className="text-muted-foreground">— R150/month</span></span>
+              </label>
+              <p className="text-xs text-muted-foreground">Pick one. A Custom Monthly Price, if set, overrides this.</p>
+            </div>
+          )}
 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

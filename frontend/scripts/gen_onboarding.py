@@ -175,6 +175,9 @@ build("real-estate-onboarding.pdf", "Around You — Real Estate & Rentals Applic
 # ===== Retail =====
 retail = repcode() + business("Retail business name") + [
     PageBreak(),
+    *section("Billing tier"),
+    *ticks("Which applies to this business?", ["Retail \u2014 R500 / month", "Shop \u2014 R150 / month"], cols=2),
+    para("Retail = larger retail stores.  Shops = smaller shops / kiosks."),
     *section("Discounts / Specials"),
     para("List any Discounts or My Stamp Card specials. For each, say who it is for: Guests, Locals or Both."),
     para("Discount example: \u201c10% off all fresh produce on Mondays.\u201d"),
@@ -185,7 +188,7 @@ retail = repcode() + business("Retail business name") + [
     fill("My Stamp Card \u2014 the reward (e.g. after 10 stamps, a free coffee)"),
 ]
 build("retail-onboarding.pdf", "Around You \u2014 Retail Application", retail,
-      price_txt="R500 per month.")
+      price_txt="Retail R500 per month \u00b7 Shops R150 per month.")
 
 # ===== NPO / PBO =====
 npo = repcode() + business("NPO / PBO name") + [

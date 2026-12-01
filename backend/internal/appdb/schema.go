@@ -458,6 +458,7 @@ type ServiceData struct {
 	Address           string `json:"address"`
 	AccountingAddress string `json:"accountingAddress,omitempty"`
 	IsNonProfit       bool   `json:"isNonProfit"`
+	IsShop            bool   `json:"isShop"`
 	NpoNumber         string `json:"npoNumber,omitempty"`
 	PboNumber         string `json:"pboNumber,omitempty"`
 	BrandColor        string `json:"brandColor,omitempty"`

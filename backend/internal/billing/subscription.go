@@ -56,6 +56,17 @@ func EnsureSubscription(ctx context.Context, partnerType string, partnerID int64
 		}
 	}
 
+	// Retail splits into two tiers: "Retail" (default) bills R500; "Shops" bills
+	// R150. The per-partner choice is stored on the retail profile (is_shop).
+	if partnerType == "retail" {
+		var isShop bool
+		_ = appdb.SQLDB.QueryRowContext(ctx,
+			`SELECT COALESCE(is_shop, false) FROM retail WHERE id = $1`, partnerID).Scan(&isShop)
+		if isShop {
+			p.MonthlyCents = StandardCents // R150
+		}
+	}
+
 	// Fetch the subscription's override and creation time together.
 	var override sql.NullInt64
 	var subCreatedAt sql.NullTime

@@ -32,6 +32,7 @@ type CreateRequest struct {
 	Address           string `json:"address"`
 	AccountingAddress string `json:"accountingAddress,omitempty"`
 	IsNonProfit       bool   `json:"isNonProfit,omitempty"`
+	IsShop            bool   `json:"isShop,omitempty"`
 	NpoNumber         string `json:"npoNumber,omitempty"`
 	PboNumber         string `json:"pboNumber,omitempty"`
 	BrandColor        string `json:"brandColor,omitempty"`
@@ -111,6 +112,7 @@ type UpdateRequest struct {
 	Address           *string `json:"address,omitempty"`
 	AccountingAddress *string `json:"accountingAddress,omitempty"`
 	IsNonProfit       *bool   `json:"isNonProfit,omitempty"`
+	IsShop            *bool   `json:"isShop,omitempty"`
 	NpoNumber         *string `json:"npoNumber,omitempty"`
 	PboNumber         *string `json:"pboNumber,omitempty"`
 	BrandColor        *string `json:"brandColor,omitempty"`

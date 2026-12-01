@@ -49,7 +49,7 @@ function pricingText(cat: string, _half: boolean): string {
     case "estate":
       return "Agencies R300 per month · Agents R200 per month.";
     case "retail":
-      return "R500 per month.";
+      return "Retail R500 per month · Shops R150 per month.";
     case "nonprofit":
       return "Free — no monthly fee for registered NPO / PBO organisations.";
     default:

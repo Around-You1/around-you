@@ -12,6 +12,8 @@ import WifiConnect from "../components/WifiConnect";
 const TYPE_LABEL: Record<string, string> = {
   restaurant: "Restaurant / Takeaway",
   service: "Business / Service",
+  retail: "Retail / Shops",
+  nonprofit: "NPO / PBO",
   attraction: "Attraction / Activity",
   accommodation: "Stay",
 };
@@ -24,16 +26,17 @@ function asArray(v: any): string[] {
 
 // Read-only profile shown when a visitor taps a recommendation in the
 // "My Suggestions" banner. Params (type, id, back, backName) come from the URL.
-export default function PublicProfileView() {
+export default function PublicProfileView({ presetEntity, presetType, showBack = true }: { presetEntity?: any; presetType?: string; showBack?: boolean } = {}) {
   const router = useRouter();
-  const [entity, setEntity] = useState<any | null>(null);
-  const [type, setType] = useState<string>("");
-  const [loading, setLoading] = useState(true);
+  const [entity, setEntity] = useState<any | null>(presetEntity ?? null);
+  const [type, setType] = useState<string>((presetType || "").toLowerCase());
+  const [loading, setLoading] = useState(!presetEntity);
   const [notFound, setNotFound] = useState(false);
   const [back, setBack] = useState("/guest-dashboard"); // replaced at mount by the role-correct default
   const [backName, setBackName] = useState("");
 
   useEffect(() => {
+    if (presetEntity) { setEntity(presetEntity); setType((presetType || "").toLowerCase()); setLoading(false); return; }
     const q = new URLSearchParams(window.location.search);
     setBack(q.get("back") || currentDashboardPath());
     setBackName(q.get("backName") || "");
@@ -131,16 +134,38 @@ export default function PublicProfileView() {
   const address = addressParts.join(", ");
   const mapsQuery = encodeURIComponent(address || name);
 
+  const payLabels: [string, string][] = [
+    ["paymentCard", "Card"], ["paymentCash", "Cash"], ["paymentMobile", "Mobile Tap"],
+    ["paymentSnapScan", "SnapScan"], ["paymentZapper", "Zapper"], ["paymentYoco", "Yoco"],
+    ["paymentIkhokha", "iKhokha"], ["paymentGaap", "Gaap"], ["paymentEft", "EFT"],
+    ["paymentGpay", "Google Pay"], ["paymentApplepay", "Apple Pay"], ["paymentSamsungpay", "Samsung Pay"],
+    ["paymentSassa", "SASSA"],
+  ];
+  const paymentItems = payLabels.filter(([k]) => (entity as any)[k]).map(([, l]) => l);
+  const serviceItems = [
+    entity.serviceDineIn ? "Dine-in" : "",
+    entity.serviceTakeaway ? "Takeaway" : "",
+    entity.serviceDelivery ? (entity.deliveryPrice ? `Delivery (${entity.deliveryPrice})` : "Delivery") : "",
+  ].filter(Boolean) as string[];
+  const accessItems = [
+    entity.wheelchairAccess ? "Wheelchair access" : "",
+    entity.parkingAvailability ? "Parking available" : "",
+  ].filter(Boolean) as string[];
+  const menuPdfs = asArray(entity.menuPdfUrls);
+
   const tagGroups: { label: string; items: string[] }[] = [
     { label: "Type", items: asArray(entity.restaurantType) },
     { label: "Cuisine", items: asArray(entity.cuisineTypes) },
     { label: "Atmosphere", items: asArray(entity.atmosphere) },
     { label: "Features", items: asArray(entity.features) },
-    { label: "Dietary", items: asArray(entity.dietary) },
+    { label: "Dietary", items: asArray(entity.dietaryOptions || entity.dietary) },
+    { label: "Service options", items: serviceItems },
     { label: "Categories", items: (entity as any).isNonProfit ? [] : asArray(entity.serviceCategories) },
     { label: "Categories", items: asArray(entity.attractionType) },
     { label: "Facilities", items: asArray(entity.facilities) },
     { label: "Amenities", items: asArray(entity.amenities) },
+    { label: "Payment options", items: paymentItems },
+    { label: "Accessibility", items: accessItems },
   ].filter((g) => g.items.length);
 
   const sectionTitle: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: GREEN, margin: "16px 0 6px" };
@@ -162,9 +187,9 @@ export default function PublicProfileView() {
   const localDisc = entity.localDiscountOffered || "";
 
   return (
-    <div style={wrap}>
-      <div style={card}>
-        {BackBar}
+    <div style={showBack ? wrap : { padding: 0 }}>
+      <div style={showBack ? card : { ...card, maxWidth: "100%", border: "none", background: "transparent", padding: 0 }}>
+        {showBack ? BackBar : null}
 
         {entity.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -227,6 +252,20 @@ export default function PublicProfileView() {
           </>
         ) : null}
 
+        {entity.publicHolidays ? (
+          <>
+            <div style={sectionTitle}>Public holidays</div>
+            <p style={{ fontSize: 14, color: "var(--foreground)", whiteSpace: "pre-wrap" }}>{entity.publicHolidays}</p>
+          </>
+        ) : null}
+
+        {entity.chefRecommendation ? (
+          <>
+            <div style={sectionTitle}>Chef's recommendation</div>
+            <p style={{ fontSize: 14, color: "var(--foreground)", whiteSpace: "pre-wrap" }}>{entity.chefRecommendation}</p>
+          </>
+        ) : null}
+
         {(guestDisc || localDisc) ? (
           <>
             <div style={sectionTitle}>Around You offers</div>
@@ -257,29 +296,47 @@ export default function PublicProfileView() {
           </div>
         ))}
 
-        {entity.wifiName ? (
+        {(entity.menuLink || menuPdfs.length) ? (
           <>
-            <div style={sectionTitle}>Wi-Fi</div>
-            <WifiConnect name={entity.wifiName} password={entity.wifiPassword} />
+            <div style={sectionTitle}>Menu</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {entity.menuLink ? (
+                <a href={entity.menuLink} target="_blank" rel="noopener noreferrer" style={linkBtn}>
+                  View menu
+                </a>
+              ) : null}
+              {menuPdfs.map((u, i) => (
+                <a key={u} href={u} target="_blank" rel="noopener noreferrer" style={linkBtn}>
+                  {menuPdfs.length > 1 ? `Menu ${i + 1} (PDF)` : "Menu (PDF)"}
+                </a>
+              ))}
+            </div>
           </>
         ) : null}
 
-        {entity.website || entity.facebook || entity.instagram ? (
+        {(entity.wifiNetwork || entity.wifiName) ? (
+          <>
+            <div style={sectionTitle}>Wi-Fi</div>
+            <WifiConnect name={entity.wifiNetwork || entity.wifiName} password={entity.wifiPassword} />
+          </>
+        ) : null}
+
+        {(entity.socialsWebsite || entity.website || entity.socialsFacebook || entity.facebook || entity.socialsInstagram || entity.instagram) ? (
           <>
             <div style={sectionTitle}>Links</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {entity.website ? (
-                <a href={entity.website} target="_blank" rel="noopener noreferrer" style={linkBtn}>
+              {(entity.socialsWebsite || entity.website) ? (
+                <a href={entity.socialsWebsite || entity.website} target="_blank" rel="noopener noreferrer" style={linkBtn}>
                   <Globe className="h-4 w-4" /> Website
                 </a>
               ) : null}
-              {entity.facebook ? (
-                <a href={entity.facebook} target="_blank" rel="noopener noreferrer" style={linkBtn}>
+              {(entity.socialsFacebook || entity.facebook) ? (
+                <a href={entity.socialsFacebook || entity.facebook} target="_blank" rel="noopener noreferrer" style={linkBtn}>
                   Facebook
                 </a>
               ) : null}
-              {entity.instagram ? (
-                <a href={entity.instagram} target="_blank" rel="noopener noreferrer" style={linkBtn}>
+              {(entity.socialsInstagram || entity.instagram) ? (
+                <a href={entity.socialsInstagram || entity.instagram} target="_blank" rel="noopener noreferrer" style={linkBtn}>
                   Instagram
                 </a>
               ) : null}
@@ -287,7 +344,7 @@ export default function PublicProfileView() {
           </>
         ) : null}
 
-        <div style={{ marginTop: 22 }}>{BackBar}</div>
+        {showBack ? <div style={{ marginTop: 22 }}>{BackBar}</div> : null}
       </div>
     </div>
   );
