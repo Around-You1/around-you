@@ -400,11 +400,9 @@ func GenerateInvoice(ctx context.Context, subID int64, partnerType string, partn
 		coversCents = 0
 	}
 
-	// Launch promo: November-2026 sign-ups get 50% off the monthly base for every
-	// period before 1 Feb 2027 (Nov & Dec 2026, Jan 2027). Usage is not discounted.
-	if baseCents > 0 && novSignupHalfOff(ctx, subID, start) {
-		baseCents = baseCents / 2
-	}
+	// The November launch 50% promo has been discontinued: no invoice is
+	// discounted. Special pricing is set per partner via the Custom Monthly Price
+	// panel, or via a discount Rep Code.
 
 	// Snapshot billing identity from the partner row (columns common to all
 	// four partner tables).
