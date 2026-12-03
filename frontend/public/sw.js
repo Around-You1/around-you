@@ -66,7 +66,13 @@ self.addEventListener("push", function (event) {
     data: { url: data.url || "/" },
   };
   if (data.image) opts.image = data.image;
-  event.waitUntil(self.registration.showNotification(title, opts));
+  event.waitUntil(
+    self.registration.showNotification(title, opts).then(function () {
+      return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (cls) {
+        cls.forEach(function (c) { c.postMessage({ type: "around-you-refresh" }); });
+      });
+    })
+  );
   if (navigator.setAppBadge) { try { navigator.setAppBadge(1); } catch (e) {} }
 });
 

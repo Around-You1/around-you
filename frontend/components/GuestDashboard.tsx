@@ -696,6 +696,27 @@ export default function GuestDashboard() {
     }
   };
 
+  // Live refresh: re-fetch listings when a push arrives (the service worker
+  // nudges open tabs), when the tab regains focus, and on a gentle interval -
+  // so new markets/events and alerts appear without reopening the app.
+  useEffect(() => {
+    const refresh = () => {
+      if (isLocalMode) loadPartnersByArea();
+      else if (accommodation) loadNearbyPartners();
+    };
+    const onVis = () => { if (document.visibilityState === "visible") refresh(); };
+    const onMsg = (e: MessageEvent) => { if (e && e.data && e.data.type === "around-you-refresh") refresh(); };
+    document.addEventListener("visibilitychange", onVis);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", onMsg);
+    const id = window.setInterval(refresh, 60000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("message", onMsg);
+      window.clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLocalMode, accommodation]);
+
   // Verify the owner's Edit Code server-side, then reveal the editable profile
   // form. Any accommodation session can see the gate; only the owner holds the
   // code, so only they can unlock it.

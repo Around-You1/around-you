@@ -178,7 +178,7 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 	case strings.EqualFold(strings.TrimSpace(req.Audience), "all"):
 		// no role filter — everyone with a subscription
 	default:
-		q += ` WHERE u.role = 'LocalGuest'`
+		q += ` WHERE u.role IN ('LocalGuest', 'Guest')`
 	}
 	rows, err := appdb.SQLDB.QueryContext(ctx, q, args...)
 	if err != nil {
@@ -230,7 +230,7 @@ func SendBroadcast(ctx context.Context, title, body, url string) (int, error) {
 		`INSERT INTO notifications (title, body, url, audience, expires_at, images) VALUES ($1, $2, $3, 'local', NULL, $4)`,
 		title, strings.TrimSpace(body), url, pq.Array([]string{}))
 	rows, err := appdb.SQLDB.QueryContext(ctx,
-		`SELECT ps.id, ps.endpoint, ps.p256dh, ps.auth FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id WHERE u.role = 'LocalGuest'`)
+		`SELECT ps.id, ps.endpoint, ps.p256dh, ps.auth FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id WHERE u.role IN ('LocalGuest', 'Guest')`)
 	if err != nil {
 		return 0, err
 	}
