@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Phone, ExternalLink, Tag, ChevronDown, ChevronLeft, ChevronRight, Search, Mic, Eye, EyeOff, MapPin, Globe, Instagram, Twitter, Youtube, Music, Star, Bell } from "lucide-react";
+import { Phone, ExternalLink, Tag, ChevronDown, ChevronLeft, ChevronRight, Search, Mic, Eye, EyeOff, MapPin, Navigation, Globe, Instagram, Twitter, Youtube, Music, Star, Bell } from "lucide-react";
 import AddressDropdown from "../components/AddressDropdown";
 import DirectionsDropdown from "../components/DirectionsDropdown";
 import AddressDirectionsButton from "../components/AddressDirectionsButton";
@@ -235,6 +235,12 @@ export default function GuestDashboard() {
   // open the inbox to show the message.
   useEffect(() => {
     if (searchParams.get("notifications") === "1") setShowNotifs(true);
+    const t = searchParams.get("tab");
+    if (t) setActiveTab(t);
+    if (searchParams.get("from") === "push") {
+      try { getAuthenticatedBackend().events.record({ eventType: "push_open", entityType: t || "notification", entityId: 0 }); } catch { /* ignore */ }
+    }
+    try { (navigator as any).clearAppBadge?.(); } catch { /* ignore */ }
   }, [searchParams]);
 
   // Load recent broadcasts whenever the inbox opens, and mark them all as seen
@@ -809,6 +815,22 @@ export default function GuestDashboard() {
                               <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3">
                                 {(service as any).npoNumber && <span>NPO: {(service as any).npoNumber}</span>}
                                 {(service as any).pboNumber && <span>PBO: {(service as any).pboNumber}</span>}
+                              </div>
+                            )}
+                            {isMarketsEvents && (service.address || service.area) && (
+                              <div className="space-y-1">
+                                <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                                  <MapPin className="h-3.5 w-3.5 text-brand flex-shrink-0 mt-0.5" />
+                                  <span>{[service.address, service.area, service.province].filter(Boolean).join(", ")}</span>
+                                </div>
+                                <a
+                                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([service.address, service.area, service.province].filter(Boolean).join(", "))}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+                                >
+                                  <Navigation className="h-4 w-4" /> Directions
+                                </a>
                               </div>
                             )}
 
@@ -1502,19 +1524,22 @@ export default function GuestDashboard() {
             {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
           </Button>
           {!pushOn && (
-            <Button
-              variant="outline"
-              className="w-full border-brand text-brand hover:bg-brand/10"
-              onClick={async () => {
-                const r = await enablePushNotifications();
-                if (r === "ok") { setPushOn(true); toast({ title: "Alerts on", description: "We'll notify you about new deals and our lucky draw." }); }
-                else if (r === "denied") toast({ title: "Notifications blocked", description: "Allow notifications for this site in your browser settings to get alerts.", variant: "destructive" });
-                else if (r === "unsupported") toast({ title: "Not supported here", description: "On iPhone, add the app to your home screen first, then try again.", variant: "destructive" });
-                else toast({ title: "Couldn't turn on alerts", description: "Please try again.", variant: "destructive" });
-              }}
-            >
-              🔔 Turn on alerts for deals &amp; draws
-            </Button>
+            <div className="rounded-xl border-2 border-brand bg-brand/5 p-4 space-y-2">
+              <p className="font-semibold text-foreground">🔔 Stay up to date with what's happening Around You</p>
+              <p className="text-sm text-muted-foreground">Turn on alerts to hear about new markets, events and important local info the moment they're posted — no spam, just what's happening near you.</p>
+              <Button
+                className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold"
+                onClick={async () => {
+                  const r = await enablePushNotifications();
+                  if (r === "ok") { setPushOn(true); toast({ title: "Alerts on", description: "You'll be kept up to date with what's happening Around You." }); }
+                  else if (r === "denied") toast({ title: "Notifications blocked", description: "Allow notifications for this site in your browser settings to get alerts.", variant: "destructive" });
+                  else if (r === "unsupported") toast({ title: "Not supported here", description: "On iPhone, add the app to your home screen first, then try again.", variant: "destructive" });
+                  else toast({ title: "Couldn't turn on alerts", description: "Please try again.", variant: "destructive" });
+                }}
+              >
+                Turn on alerts
+              </Button>
+            </div>
           )}
 
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setTimeout(() => signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} className="w-full space-y-2">

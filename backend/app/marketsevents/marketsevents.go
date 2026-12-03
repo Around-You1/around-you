@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"backend_encore/app/auth"
+	"backend_encore/app/push"
 	"backend_encore/internal/appdb"
 	"backend_encore/internal/billing"
 	"backend_encore/internal/dedupe"
@@ -223,6 +224,11 @@ func Create(ctx context.Context, req *CreateRequest) (*appdb.ServiceData, error)
 	if subErr := billing.OnPartnerOnboarded(ctx, "marketsevents", created.ID, created.AccessLevel, created.GuestType, created.OfficialRepCode); subErr != nil {
 		log.Printf("service %d created but subscription upsert failed: %v", created.ID, subErr)
 	}
+	// Auto-alert Locals that a new market / event is live, deep-linking to the
+	// Markets/Events tab so the tap is tracked as a click.
+	_, _ = push.SendBroadcast(ctx, "New on Around You",
+		"New market / event: "+created.Name,
+		"/local-dashboard?tab=marketsevents&from=push")
 	moderation.ScanAndFlag(ctx, "partner_profile", "marketsevents", created.ID, created.Name, auth.ActorLabel(ctx),
 		moderation.NamedField{Name: "name", Value: created.Name},
 		moderation.NamedField{Name: "description", Value: created.Description},

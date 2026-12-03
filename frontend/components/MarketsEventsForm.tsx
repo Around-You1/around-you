@@ -33,6 +33,7 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
   const [name, setName] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [officialUse, setOfficialUse] = useState<OfficialUseData>(emptyOfficial);
+  const [address, setAddress] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
         if (d) {
           setName(d.name || "");
           setImageUrl(d.imageUrl || "");
+          setAddress(d.address || "");
           setOfficialUse({
             officialHoldingCompany: d.officialHoldingCompany || "",
             officialContactName: d.officialContactName || "",
@@ -75,6 +77,7 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
         name: name.trim(),
         country: "South Africa",
         imageUrl: imageUrl || undefined,
+        address: address || undefined,
         isActive: true,
         guestType: "Both",
         accessLevel: officialUse.accessLevel || "Tier 2",
@@ -124,6 +127,17 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
           <Label>Image</Label>
           <ImageUpload label="Market / Event image" onImageUploaded={(url) => setImageUrl(url)} />
           {imageUrl ? <p className="text-xs text-muted-foreground">Image attached.</p> : null}
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor="me-address">Address (where the market / event is held)</Label>
+          <Input
+            id="me-address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="e.g. Main Road, St Helena Bay"
+          />
+          <p className="text-xs text-muted-foreground">Shown to Guests &amp; Locals with a Directions button.</p>
         </div>
 
 

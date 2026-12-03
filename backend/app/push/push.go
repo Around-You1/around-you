@@ -211,6 +211,46 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 	return &SendResponse{Sent: len(targets), Failed: 0}, nil
 }
 
+// SendBroadcast fires a broadcast notification from trusted server code, with no
+// SuperAdmin gate - e.g. an automatic "new listing" alert. It logs the message to
+// the in-app inbox and fans out web-push to all Locals. Best-effort: the fan-out
+// runs in the background and a missing VAPID config simply skips the send.
+func SendBroadcast(ctx context.Context, title, body, url string) (int, error) {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return 0, nil
+	}
+	if vapidPublic() == "" || vapidPrivate() == "" {
+		return 0, nil
+	}
+	if strings.TrimSpace(url) == "" {
+		url = "/local-dashboard?notifications=1"
+	}
+	_, _ = appdb.SQLDB.ExecContext(ctx,
+		`INSERT INTO notifications (title, body, url, audience, expires_at, images) VALUES ($1, $2, $3, 'local', NULL, $4)`,
+		title, strings.TrimSpace(body), url, pq.Array([]string{}))
+	rows, err := appdb.SQLDB.QueryContext(ctx,
+		`SELECT ps.id, ps.endpoint, ps.p256dh, ps.auth FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id WHERE u.role = 'LocalGuest'`)
+	if err != nil {
+		return 0, err
+	}
+	var targets []pushTarget
+	for rows.Next() {
+		var t pushTarget
+		if err := rows.Scan(&t.id, &t.endpoint, &t.p256dh, &t.auth); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		targets = append(targets, t)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	go fanout(context.Background(), title, strings.TrimSpace(body), url, "", targets)
+	return len(targets), nil
+}
+
 // fanoutConcurrency caps simultaneous web-push sends. High enough that a very
 // large audience (tens of thousands) still clears in minutes, low enough to stay
 // gentle on the machine's outbound connections.
