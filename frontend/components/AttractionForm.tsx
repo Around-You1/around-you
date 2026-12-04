@@ -438,7 +438,7 @@ export default function AttractionForm({ attractionId, onClose, partnerEdit = fa
 
   // Progressive disclosure by tier (mirrors the Rep Onboarding app). Required
   // identity/location fields + images stay in the Tier 1 baseline.
-  const tierNum = parseInt((officialUse.accessLevel || "").replace(/[^0-9]/g, ""), 10) || 1;
+  const tierNum = /booking/i.test(officialUse.accessLevel || "") ? 2 : (parseInt((officialUse.accessLevel || "").replace(/[^0-9]/g, ""), 10) || 1);
 
   return (
     <Card>

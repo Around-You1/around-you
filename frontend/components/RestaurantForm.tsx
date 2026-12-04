@@ -424,7 +424,7 @@ export default function RestaurantForm({ restaurantId, onClose, partnerEdit = fa
   // Progressive disclosure by tier (mirrors the Rep Onboarding app): Access
   // Level "Tier N" -> N; unset defaults to 1 so only the baseline shows until a
   // tier is chosen. Required identity/location fields + images stay in Tier 1.
-  const tierNum = parseInt((officialUse.accessLevel || "").replace(/[^0-9]/g, ""), 10) || 1;
+  const tierNum = /booking/i.test(officialUse.accessLevel || "") ? 2 : (parseInt((officialUse.accessLevel || "").replace(/[^0-9]/g, ""), 10) || 1);
 
   return (
     <Card>
