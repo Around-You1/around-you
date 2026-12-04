@@ -21,6 +21,7 @@ import (
 // overallSince ignores any sign-ins before this moment — early enough to cover
 // the full history of all three audiences (platform launched in 2026).
 const overallSince = "2026-01-01T00:00:00+02:00"
+const repsSince = "2026-01-01T00:00:00+02:00"
 
 // overallRoleIn turns an actorType query value into a safe SQL IN clause over
 // users.role. The role values are a fixed whitelist chosen by this switch (never
@@ -54,6 +55,7 @@ type OverallSummaryResponse struct {
 	Local              int `json:"local"`
 	Partner            int `json:"partner"`
 	SuperAdmin         int `json:"superAdmin"`
+	Rep                int `json:"rep"`
 	Total              int `json:"total"`
 }
 
@@ -76,16 +78,17 @@ func OverallSummary(ctx context.Context) (*OverallSummaryResponse, error) {
 			count(*) FILTER (WHERE u.role = 'Guest'      AND s.created_at >= $1::timestamptz),
 			count(*) FILTER (WHERE u.role = 'LocalGuest' AND s.created_at >= $2::timestamptz),
 			count(*) FILTER (WHERE u.role = 'Partner'    AND s.created_at >= $3::timestamptz),
-			count(*) FILTER (WHERE u.role = 'SuperAdmin' AND s.created_at >= $4::timestamptz)
+			count(*) FILTER (WHERE u.role = 'SuperAdmin' AND s.created_at >= $4::timestamptz),
+			count(*) FILTER (WHERE u.role = 'Rep'        AND s.created_at >= $6::timestamptz)
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
 		WHERE s.created_at >= $5::timestamptz`,
-		holidayGuestsSince, localsSince, partnersSince, superAdminsSince, overallSince,
-	).Scan(&r.AccommodationGuest, &r.Local, &r.Partner, &r.SuperAdmin)
+		holidayGuestsSince, localsSince, partnersSince, superAdminsSince, overallSince, repsSince,
+	).Scan(&r.AccommodationGuest, &r.Local, &r.Partner, &r.SuperAdmin, &r.Rep)
 	if err != nil {
 		return nil, err
 	}
-	r.Total = r.AccommodationGuest + r.Local + r.Partner + r.SuperAdmin
+	r.Total = r.AccommodationGuest + r.Local + r.Partner + r.SuperAdmin + r.Rep
 	return &r, nil
 }
 

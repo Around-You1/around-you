@@ -349,12 +349,12 @@ export default function GuestDashboard() {
 
   const handleSwipeLeft = () => {
     const currentIndex = tabOrder.indexOf(activeTab);
-    if (currentIndex < tabOrder.length - 1) setActiveTab(tabOrder[currentIndex + 1]);
+    if (currentIndex < tabOrder.length - 1) { const next = tabOrder[currentIndex + 1]; setActiveTab(next); fireEvent("category_view", { entityType: next }); }
   };
 
   const handleSwipeRight = () => {
     const currentIndex = tabOrder.indexOf(activeTab);
-    if (currentIndex > 0) setActiveTab(tabOrder[currentIndex - 1]);
+    if (currentIndex > 0) { const prev = tabOrder[currentIndex - 1]; setActiveTab(prev); fireEvent("category_view", { entityType: prev }); }
   };
 
   const swipeHandlers = useSwipe({
@@ -1563,7 +1563,7 @@ export default function GuestDashboard() {
             </div>
           )}
 
-          <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setTimeout(() => signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} className="w-full space-y-2">
+          <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); fireEvent("category_view", { entityType: v }); setTimeout(() => signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} className="w-full space-y-2">
             <TabsList className="flex flex-col w-full gap-2 bg-transparent p-0" style={{ height: "auto" }}>
               <TabsTrigger value="restaurants" className={GREEN_TAB}>Restaurants/​Takeaways ({filteredRestaurants.length})</TabsTrigger>
               <TabsTrigger value="services" className={GREEN_TAB}>Business/​Services ({bizServices.length})</TabsTrigger>

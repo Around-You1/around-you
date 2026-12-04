@@ -105,6 +105,7 @@ interface EventsSummary {
   byTypeThisMonth: Record<string, number>;
   qrScanMonths: EventMonth[];
   topSearches: SearchCount[];
+  categoryViews: Record<string, number>;
 }
 
 // "Locals" — the dropdown of individual local guests who have signed in, plus
@@ -175,6 +176,7 @@ interface OverallSummary {
   local: number;
   partner: number;
   superAdmin: number;
+  rep: number;
   total: number;
 }
 
@@ -1149,6 +1151,7 @@ export default function AnalyticsDashboard() {
                 ["Locals", overallSummary.local],
                 ["Partners", overallSummary.partner],
                 ["SuperAdmins", overallSummary.superAdmin],
+                ["Reps", overallSummary.rep],
                 ["Total", overallSummary.total],
               ] as [string, number][]).map(([label, value]) => (
                 <div key={label} className="rounded-lg border border-border px-4 py-3 min-w-[150px]">
@@ -1468,6 +1471,19 @@ export default function AnalyticsDashboard() {
                   {events.topSearches.map((sc) => (
                     <span key={sc.term} className="text-xs px-2 py-1 rounded border bg-muted/40 border-border">
                       {sc.term}: <span className="font-semibold">{sc.count}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {events.categoryViews && Object.keys(events.categoryViews).length > 0 && (
+              <div className="mt-6">
+                <p className="text-xs font-medium text-muted-foreground mb-2">Category selections this month</p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(events.categoryViews).sort((a, b) => b[1] - a[1]).map(([cat, count]) => (
+                    <span key={cat} className="text-xs px-2 py-1 rounded border bg-muted/40 border-border capitalize">
+                      {cat}: <span className="font-semibold">{count}</span>
                     </span>
                   ))}
                 </div>

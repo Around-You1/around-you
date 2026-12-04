@@ -21,3 +21,17 @@ export function bookingsEnabledFor(name?: string | null): boolean {
 // True when bookings are available for anyone at all (for global UI such as the
 // "Bookings I have made" button).
 export const BOOKINGS_ANY_ENABLED = BOOKINGS_ENABLED || BOOKINGS_ALLOWED_PARTNERS.length > 0;
+
+
+// Per-partner image upload cap, by name (case-insensitive substring match).
+// Everyone else is capped at the default. Add a name here to give that one
+// partner a higher limit.
+export const DEFAULT_IMAGE_LIMIT = 10;
+export const IMAGE_LIMIT_PARTNERS: { match: string; limit: number }[] = [
+  { match: "biqi uniq", limit: 50 },
+];
+export function imageLimitFor(name?: string | null): number {
+  const n = (name || "").trim().toLowerCase();
+  for (const p of IMAGE_LIMIT_PARTNERS) if (n.includes(p.match)) return p.limit;
+  return DEFAULT_IMAGE_LIMIT;
+}

@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { getAuthenticatedBackend } from "../lib/backend";
+import { imageLimitFor } from "../lib/features";
 import type { Accommodation } from "~backend/accommodation/types";
 import { useToast } from "@/components/ui/use-toast";
 import ProfileReferenceCodeDisplay from "./ProfileReferenceCodeDisplay";
@@ -20,7 +21,6 @@ import MonthlyPriceEditor from "./MonthlyPriceEditor";
 import AccommodationAccessCode from "./AccommodationAccessCode";
 import { SA_PROVINCES } from "../lib/saRegions";
 
-const MAX_IMAGES = 10;
 
 const FACILITIES = [
   "Braai",
@@ -743,7 +743,7 @@ export default function AccommodationForm({ accommodation, onClose, partnerEdit 
               label="Accommodation Images"
               images={formData.imageUrls}
               onChange={(urls) => setFormData({ ...formData, imageUrls: urls, imageUrl: urls[0] || "" })}
-              maxImages={MAX_IMAGES}
+              maxImages={imageLimitFor(formData.name)}
             />
           </div>
 

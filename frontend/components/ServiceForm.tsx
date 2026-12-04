@@ -13,6 +13,7 @@ import ImageUpload from "./ImageUpload";
 import OfficialUseSection, { type OfficialUseData } from "./OfficialUseSection";
 import { loadCharity, saveCharity } from "../lib/charity";
 import { getAuthenticatedBackend } from "../lib/backend";
+import { imageLimitFor } from "../lib/features";
 import { useToast } from "@/components/ui/use-toast";
 import { getCurrentPosition } from "../lib/geolocation";
 import type { ServiceData, ServiceCategory } from "~backend/service/types";
@@ -865,6 +866,7 @@ export default function ServiceForm({ serviceId, onClose, partnerEdit = false, e
 
           <MultiImageUpload
             label="Business/Service Images"
+            maxImages={imageLimitFor(formData.name)}
             images={formData.imageUrls}
             onChange={(urls) => setFormData({ ...formData, imageUrls: urls, imageUrl: urls[0] || "" })}
           />

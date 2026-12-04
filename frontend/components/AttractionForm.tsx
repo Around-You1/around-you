@@ -13,6 +13,7 @@ import MultiImageUpload from "./MultiImageUpload";
 import OfficialUseSection, { type OfficialUseData } from "./OfficialUseSection";
 import { loadCharity, saveCharity } from "../lib/charity";
 import { getAuthenticatedBackend } from "../lib/backend";
+import { imageLimitFor } from "../lib/features";
 import { useToast } from "@/components/ui/use-toast";
 import { getCurrentPosition } from "../lib/geolocation";
 import type { AttractionData } from "~backend/attraction/types";
@@ -609,6 +610,7 @@ export default function AttractionForm({ attractionId, onClose, partnerEdit = fa
 
           <MultiImageUpload
             label="Attraction Images"
+            maxImages={imageLimitFor(formData.name)}
             images={formData.imageUrls}
             onChange={(urls) => setFormData({ ...formData, imageUrls: urls, imageUrl: urls[0] || "" })}
           />

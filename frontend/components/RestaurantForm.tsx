@@ -15,6 +15,7 @@ import OfficialUseSection, { type OfficialUseData } from "./OfficialUseSection";
 import MonthlyPriceEditor from "./MonthlyPriceEditor";
 import { loadCharity, saveCharity } from "../lib/charity";
 import { getAuthenticatedBackend } from "../lib/backend";
+import { imageLimitFor } from "../lib/features";
 import { getCurrentPosition } from "../lib/geolocation";
 import type { Restaurant } from "~backend/restaurant/types";
 import { useToast } from "@/components/ui/use-toast";
@@ -566,6 +567,7 @@ export default function RestaurantForm({ restaurantId, onClose, partnerEdit = fa
 
           <MultiImageUpload
             label="Restaurant/Takeaway Images"
+            maxImages={imageLimitFor(formData.name)}
             images={formData.imageUrls}
             onChange={(urls) => setFormData({ ...formData, imageUrls: urls, imageUrl: urls[0] || "" })}
           />

@@ -21,8 +21,9 @@ type SearchCount struct {
 
 type EventsSummaryResponse struct {
 	ByTypeThisMonth map[string]int `json:"byTypeThisMonth"`
-	QrScanMonths    []MonthCount   `json:"qrScanMonths"` // last 12 months, oldest first
-	TopSearches     []SearchCount  `json:"topSearches"`  // this month, by term
+	QrScanMonths    []MonthCount   `json:"qrScanMonths"`  // last 12 months, oldest first
+	TopSearches     []SearchCount  `json:"topSearches"`   // this month, by term
+	CategoryViews   map[string]int `json:"categoryViews"` // this month, per category tab opened
 }
 
 // EventsSummary is SuperAdmin-only — behavioural-event counts. Right now that's
@@ -36,7 +37,7 @@ func EventsSummary(ctx context.Context) (*EventsSummaryResponse, error) {
 		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only a SuperAdmin can view analytics"}
 	}
 
-	resp := &EventsSummaryResponse{ByTypeThisMonth: map[string]int{}}
+	resp := &EventsSummaryResponse{ByTypeThisMonth: map[string]int{}, CategoryViews: map[string]int{}}
 
 	// Counts by type, this month.
 	rows, err := appdb.SQLDB.QueryContext(ctx, `
@@ -59,6 +60,32 @@ func EventsSummary(ctx context.Context) (*EventsSummaryResponse, error) {
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Category selections this month, per category tab opened (event_type
+	// 'category_view', entity_type = the category). Shows how often each
+	// category — e.g. Restaurants — is browsed/searched.
+	cvRows, err := appdb.SQLDB.QueryContext(ctx, `
+		SELECT entity_type, COUNT(*)
+		FROM events
+		WHERE event_type = 'category_view' AND entity_type IS NOT NULL AND entity_type <> ''
+		  AND date_trunc('month', created_at) = date_trunc('month', now())
+		GROUP BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	for cvRows.Next() {
+		var t string
+		var c int
+		if err := cvRows.Scan(&t, &c); err != nil {
+			cvRows.Close()
+			return nil, err
+		}
+		resp.CategoryViews[t] = c
+	}
+	cvRows.Close()
+	if err := cvRows.Err(); err != nil {
 		return nil, err
 	}
 
