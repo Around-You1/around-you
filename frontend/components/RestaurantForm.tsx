@@ -112,6 +112,7 @@ export default function RestaurantForm({ restaurantId, onClose, partnerEdit = fa
     contactNumber: "",
     cuisineTypes: [] as string[],
     restaurantType: [] as string[],
+    billingType: "Takeaway",
     atmosphere: [] as string[],
     features: [] as string[],
     dietaryOptions: [] as string[],
@@ -236,6 +237,7 @@ export default function RestaurantForm({ restaurantId, onClose, partnerEdit = fa
         contactNumber: data.contactNumber || "",
         cuisineTypes: data.cuisineTypes,
         restaurantType: data.restaurantType || [],
+        billingType: data.billingType || "Takeaway",
         atmosphere: data.atmosphere || [],
         features: data.features || [],
         dietaryOptions: data.dietaryOptions || [],
@@ -694,7 +696,31 @@ export default function RestaurantForm({ restaurantId, onClose, partnerEdit = fa
           </div>
 
           <div className="space-y-2" style={{ display: tierNum >= 2 ? undefined : "none" }}>
+            <Label>Billing Type</Label>
+            <p className="text-xs text-muted-foreground">Determines the monthly fee. A partner is billed as one or the other.</p>
+            <div className="flex flex-wrap gap-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="billing-restaurant"
+                  checked={formData.billingType === "Restaurant"}
+                  onCheckedChange={() => setFormData({ ...formData, billingType: "Restaurant" })}
+                />
+                <Label htmlFor="billing-restaurant" className="cursor-pointer font-normal">Restaurant — R300/month</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="billing-takeaway"
+                  checked={formData.billingType === "Takeaway"}
+                  onCheckedChange={() => setFormData({ ...formData, billingType: "Takeaway" })}
+                />
+                <Label htmlFor="billing-takeaway" className="cursor-pointer font-normal">Takeaway — R150/month</Label>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2" style={{ display: tierNum >= 2 ? undefined : "none" }}>
             <Label>Restaurant/Takeaway Type</Label>
+            <p className="text-xs text-muted-foreground">What this partner offers — shown to Locals &amp; Guests. Does not affect billing.</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {RESTAURANT_TYPES.map((rt) => (
                 <div key={rt} className="flex items-center space-x-2">

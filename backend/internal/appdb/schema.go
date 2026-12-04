@@ -383,6 +383,7 @@ type Restaurant struct {
 
 	CuisineTypes           []string      `json:"cuisineTypes"`
 	RestaurantType         []string      `json:"restaurantType"`
+	BillingType            string        `json:"billingType"`
 	Atmosphere             []string      `json:"atmosphere,omitempty"`
 	Features               []string      `json:"features,omitempty"`
 	DietaryOptions         []string      `json:"dietaryOptions,omitempty"`

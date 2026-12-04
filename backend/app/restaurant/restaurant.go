@@ -136,6 +136,25 @@ func Get(ctx context.Context, req *GetRequest) (*appdb.Restaurant, error) {
 }
 
 //encore:api auth method=POST path=/restaurant
+// effectiveBillingType resolves a restaurant's billing tier. An explicit admin
+// choice ("Restaurant" = R300 or "Takeaway" = R150) wins; when none was sent we
+// fall back to the legacy rule (the "Restaurant" offering tag means R300) so
+// rep-onboarded and imported restaurants keep correct pricing.
+func effectiveBillingType(choice string, restaurantType []string) string {
+	switch strings.TrimSpace(choice) {
+	case "Restaurant":
+		return "Restaurant"
+	case "Takeaway":
+		return "Takeaway"
+	}
+	for _, t := range restaurantType {
+		if t == "Restaurant" {
+			return "Restaurant"
+		}
+	}
+	return "Takeaway"
+}
+
 func Create(ctx context.Context, req *CreateRequest) (*appdb.Restaurant, error) {
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "name is required"}
@@ -178,6 +197,7 @@ func Create(ctx context.Context, req *CreateRequest) (*appdb.Restaurant, error) 
 		ProfileReferenceCode:   appdb.RandomCode(12),
 		CuisineTypes:           req.CuisineTypes,
 		RestaurantType:         req.RestaurantType,
+		BillingType:            effectiveBillingType(req.BillingType, req.RestaurantType),
 		Atmosphere:             req.Atmosphere,
 		Features:               req.Features,
 		DietaryOptions:         req.DietaryOptions,
@@ -321,6 +341,7 @@ func Update(ctx context.Context, req *UpdateRequest) (*appdb.Restaurant, error) 
 		PublicHolidays:         req.PublicHolidays,
 		CuisineTypes:           req.CuisineTypes,
 		RestaurantType:         req.RestaurantType,
+		BillingType:            req.BillingType,
 		Atmosphere:             req.Atmosphere,
 		Features:               req.Features,
 		DietaryOptions:         req.DietaryOptions,

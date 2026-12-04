@@ -90,7 +90,8 @@ const restaurantColumns = `
 	COALESCE(public_holidays, '') as public_holidays,
 	COALESCE(chef_recommendation, '') as chef_recommendation,
 	COALESCE(accounting_address, '') as accounting_address,
-	COALESCE(delivery_price, '') as delivery_price
+	COALESCE(delivery_price, '') as delivery_price,
+	COALESCE(billing_type, '') as billing_type
 `
 
 type restaurantScanner interface {
@@ -138,6 +139,7 @@ func scanRestaurant(row restaurantScanner) (*appdb.Restaurant, error) {
 		&r.ChefRecommendation,
 		&r.AccountingAddress,
 		&r.DeliveryPrice,
+		&r.BillingType,
 	)
 	if err != nil {
 		return nil, err
@@ -241,11 +243,11 @@ func (s *RestaurantStore) Create(ctx context.Context, in *appdb.Restaurant) (*ap
 			chef_recommendation,
 			accounting_address,
 			payment_ikhokha, payment_gpay, payment_samsungpay, payment_sassa, payment_applepay,
-			delivery_price
+			delivery_price, billing_type
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,
 			$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51,$52,$53,$54,$55,$56,$57,
-			$58,$59,$60,$61,$62,$63,$64,$65,$66,$67,$68,$69,$70,$71,$72,$73,$74,$75,$76
+			$58,$59,$60,$61,$62,$63,$64,$65,$66,$67,$68,$69,$70,$71,$72,$73,$74,$75,$76,$77
 		)
 		RETURNING `+restaurantColumns,
 		in.Name, in.Address, in.Latitude, in.Longitude, in.Country, in.Province, in.Area, in.PostalCode,
@@ -274,6 +276,7 @@ func (s *RestaurantStore) Create(ctx context.Context, in *appdb.Restaurant) (*ap
 		in.AccountingAddress,
 		in.PaymentIkhokha, in.PaymentGpay, in.PaymentSamsungpay, in.PaymentSassa, in.PaymentApplepay,
 		in.DeliveryPrice,
+		in.BillingType,
 	)
 	return scanRestaurant(row)
 }
@@ -308,6 +311,7 @@ type RestaurantPatch struct {
 	ServiceTakeaway        *bool
 	ServiceDelivery        *bool
 	DeliveryPrice          *string
+	BillingType            *string
 	LittleExplorerApproved *bool
 
 	PaymentCard       *bool
@@ -413,6 +417,9 @@ func (s *RestaurantStore) Update(ctx context.Context, id int64, patch Restaurant
 	}
 	if patch.RestaurantType != nil {
 		sets = append(sets, "restaurant_type = "+arg(pq.Array(patch.RestaurantType)))
+	}
+	if patch.BillingType != nil {
+		sets = append(sets, "billing_type = "+arg(*patch.BillingType))
 	}
 	if patch.Atmosphere != nil {
 		sets = append(sets, "atmosphere = "+arg(pq.Array(patch.Atmosphere)))

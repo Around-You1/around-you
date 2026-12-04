@@ -45,11 +45,15 @@ func EnsureSubscription(ctx context.Context, partnerType string, partnerID int64
 	// Away, Food Truck, Home Meals, Delivery, Pop Up — i.e. not tagged
 	// "Restaurant") bills R150.
 	if partnerType == "restaurant" {
-		var sitDown bool
+		var billingType string
+		var sitDownTag bool
 		_ = appdb.SQLDB.QueryRowContext(ctx,
-			`SELECT COALESCE('Restaurant' = ANY(restaurant_type), false) FROM restaurants WHERE id = $1`,
-			partnerID).Scan(&sitDown)
-		if sitDown {
+			`SELECT COALESCE(billing_type, ''), COALESCE('Restaurant' = ANY(restaurant_type), false) FROM restaurants WHERE id = $1`,
+			partnerID).Scan(&billingType, &sitDownTag)
+		// Billing tier is an explicit admin choice (billing_type), independent of
+		// the offering tags shown to guests. Fall back to the legacy "Restaurant"
+		// tag only when billing_type was never set (rep-onboarded / imported rows).
+		if billingType == "Restaurant" || (billingType == "" && sitDownTag) {
 			p.MonthlyCents = Tier2Cents  // R300
 		} else {
 			p.MonthlyCents = StandardCents // R150
