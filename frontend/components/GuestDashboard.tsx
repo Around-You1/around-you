@@ -22,7 +22,7 @@ import { useSwipe } from "../lib/useSwipe";
 import ImageCarousel from "../components/ImageCarousel";
 import BrandLoading from "./BrandLoading";
 import RestaurantPreOrder from "../components/RestaurantPreOrder";
-import { BOOKINGS_ENABLED } from "../lib/features";
+import { BOOKINGS_ENABLED, bookingsEnabledFor, BOOKINGS_ANY_ENABLED } from "../lib/features";
 import { useTutorial } from "../components/tutorial/TutorialProvider";
 import WifiConnect from "../components/WifiConnect";
 import SupportBadge from "../components/SupportBadge";
@@ -864,7 +864,7 @@ export default function GuestDashboard() {
                               readOnly={service.accessLevel === "Booking"}
                             />
                             )}
-                            {BOOKINGS_ENABLED && !isNpo && !isRetail && (service.offersBookings || service.accessLevel === "Booking") && (service.bookingItems?.length ?? 0) > 0 && (
+                            {bookingsEnabledFor(service.name) && !isNpo && !isRetail && (service.offersBookings || service.accessLevel === "Booking") && (service.bookingItems?.length ?? 0) > 0 && (
                               <Button
                                 size="sm"
                                 className="bg-brand hover:bg-brand/90 text-brand-foreground w-full sm:w-auto"
@@ -1030,7 +1030,7 @@ export default function GuestDashboard() {
 
                             )}
 
-                            {BOOKINGS_ENABLED && !isNpo && !isRetail && service.offersBookings && (
+                            {bookingsEnabledFor(service.name) && !isNpo && !isRetail && service.offersBookings && (
                               <div className="mt-1">
                                 <span className="inline-block px-2 py-0.5 text-foreground rounded text-xs font-medium">Takes bookings</span>
                               </div>
@@ -1535,7 +1535,7 @@ export default function GuestDashboard() {
         )}
 
         <div className="space-y-3">
-          {BOOKINGS_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
+          {BOOKINGS_ANY_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
           <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyStamps(true)}>My Stamp Cards</Button>
           <Button
             variant={hasUnreadNotif ? "default" : "outline"}
