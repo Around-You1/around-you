@@ -38,8 +38,10 @@ func overallRoleIn(actorType string) string {
 		roles = []string{"Partner"}
 	case "superadmin", "super_admin", "admin":
 		roles = []string{"SuperAdmin"}
+	case "rep", "reps":
+		roles = []string{"Rep"}
 	default:
-		roles = []string{"Guest", "LocalGuest", "Partner", "SuperAdmin"}
+		roles = []string{"Guest", "LocalGuest", "Partner", "SuperAdmin", "Rep"}
 	}
 	quoted := make([]string, len(roles))
 	for i, r := range roles {
@@ -149,7 +151,8 @@ func OverallLoginTotals(ctx context.Context, req *OverallLoginTotalsRequest) (*O
 				(u.role = 'Guest'      AND s.created_at >= $2::timestamptz) OR
 				(u.role = 'LocalGuest' AND s.created_at >= $3::timestamptz) OR
 				(u.role = 'Partner'    AND s.created_at >= $4::timestamptz) OR
-				(u.role = 'SuperAdmin' AND s.created_at >= $5::timestamptz)
+				(u.role = 'SuperAdmin' AND s.created_at >= $5::timestamptz) OR
+				(u.role = 'Rep'        AND s.created_at >= $6::timestamptz)
 			)
 			GROUP BY 1
 		)
@@ -158,7 +161,7 @@ func OverallLoginTotals(ctx context.Context, req *OverallLoginTotalsRequest) (*O
 		LEFT JOIN counts ON counts.b = buckets.b
 		ORDER BY buckets.b ASC`
 
-	rows, err := appdb.SQLDB.QueryContext(ctx, query, overallSince, holidayGuestsSince, localsSince, partnersSince, superAdminsSince)
+	rows, err := appdb.SQLDB.QueryContext(ctx, query, overallSince, holidayGuestsSince, localsSince, partnersSince, superAdminsSince, repsSince)
 	if err != nil {
 		return nil, err
 	}
@@ -226,6 +229,7 @@ func OverallSignins(ctx context.Context, req *OverallSigninsRequest) (*OverallSi
 				WHEN 'LocalGuest' THEN u.email
 				WHEN 'Partner'    THEN ` + partnerNameExpr + `
 				WHEN 'SuperAdmin' THEN u.email
+				WHEN 'Rep'        THEN COALESCE(NULLIF(u.full_name,''), u.email)
 				ELSE u.email
 			END AS who,
 			CASE u.role
@@ -233,6 +237,7 @@ func OverallSignins(ctx context.Context, req *OverallSigninsRequest) (*OverallSi
 				WHEN 'LocalGuest' THEN 'Local'
 				WHEN 'Partner'    THEN 'Partner'
 				WHEN 'SuperAdmin' THEN 'SuperAdmin'
+				WHEN 'Rep'        THEN 'Rep'
 				ELSE u.role
 			END AS type,
 			to_char(s.created_at AT TIME ZONE 'Africa/Johannesburg', 'YYYY-MM-DD HH24:MI') AS signed_in_at
@@ -242,12 +247,13 @@ func OverallSignins(ctx context.Context, req *OverallSigninsRequest) (*OverallSi
 			(u.role = 'Guest'      AND s.created_at >= $3::timestamptz) OR
 			(u.role = 'LocalGuest' AND s.created_at >= $4::timestamptz) OR
 			(u.role = 'Partner'    AND s.created_at >= $5::timestamptz) OR
-			(u.role = 'SuperAdmin' AND s.created_at >= $6::timestamptz)
+			(u.role = 'SuperAdmin' AND s.created_at >= $6::timestamptz) OR
+			(u.role = 'Rep'        AND s.created_at >= $7::timestamptz)
 		)
 		  AND to_char(date_trunc('` + trunc + `', s.created_at AT TIME ZONE 'Africa/Johannesburg'), '` + format + `') = $2
 		ORDER BY s.created_at ASC`
 
-	rows, err := appdb.SQLDB.QueryContext(ctx, query, overallSince, strings.TrimSpace(req.PeriodKey), holidayGuestsSince, localsSince, partnersSince, superAdminsSince)
+	rows, err := appdb.SQLDB.QueryContext(ctx, query, overallSince, strings.TrimSpace(req.PeriodKey), holidayGuestsSince, localsSince, partnersSince, superAdminsSince, repsSince)
 	if err != nil {
 		return nil, err
 	}

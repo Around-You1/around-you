@@ -1175,6 +1175,7 @@ export default function AnalyticsDashboard() {
                 <option value="local">Locals</option>
                 <option value="partner">Partners</option>
                 <option value="superadmin">SuperAdmins</option>
+                <option value="rep">Reps</option>
               </select>
             </div>
 
