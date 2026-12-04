@@ -193,6 +193,8 @@ type RunRow = {
   cancelled: boolean;
   onPaid: () => void;
   onCancelled: () => void;
+  onReissue?: () => void;
+  reissueBusy?: boolean;
   busy: boolean;
 };
 
@@ -204,7 +206,7 @@ function Dot({ on, busy, onClick, title }: { on: boolean; busy: boolean; onClick
   );
 }
 
-function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcoming: Subscription[] }) {
+function NextBillingRunCard({ invoices, upcoming, reloadInvoices }: { invoices: Invoice[]; upcoming: Subscription[]; reloadInvoices: () => Promise<void> }) {
   const { toast } = useToast();
   const [invStatus, setInvStatus] = useState<Record<number, string>>({});
   const [runPaid, setRunPaid] = useState<Set<string>>(new Set());
@@ -249,6 +251,19 @@ function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcom
     } finally { setBusyKey(null); }
   };
 
+  const reissue = async (v: Invoice) => {
+    const who = v.billName || `${v.partnerType} #${v.partnerId}`;
+    if (!window.confirm(`Re-issue the invoice for ${who}?\n\nThe current invoice is voided and a new one is generated at the partner's current price (recomputing the agent commission) and emailed to them. Make sure the partner's price is correct first.`)) return;
+    setBusyKey(`reissue${v.id}`);
+    try {
+      await getAuthenticatedBackend().billing.reissueInvoice({ invoiceId: v.id });
+      toast({ title: "Re-issued", description: "A corrected invoice was generated and emailed." });
+      await reloadInvoices();
+    } catch (e: any) {
+      toast({ title: "Couldn't re-issue", description: e?.message || "Please try again.", variant: "destructive" });
+    } finally { setBusyKey(null); }
+  };
+
   const runKey = (s: Subscription) => `${s.partnerType}|${s.partnerId}|${s.nextBillDate}`;
   const setRunFlag = async (s: Subscription, which: "paid" | "cancelled", on: boolean) => {
     const k = runKey(s);
@@ -273,6 +288,8 @@ function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcom
       cents: v.totalCents, paid: st === "Paid", cancelled: st === "Cancelled",
       onPaid: () => setInvoice(v, st === "Paid" ? "Issued" : "Paid"),
       onCancelled: () => setInvoice(v, st === "Cancelled" ? "Issued" : "Cancelled"),
+      onReissue: () => reissue(v),
+      reissueBusy: busyKey === `reissue${v.id}`,
       busy: busyKey === `inv${v.id}`,
     };
   });
@@ -360,6 +377,7 @@ function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcom
                                           <th className="py-1 pr-3">Amount</th>
                                           <th className="py-1 pr-3 text-center">Paid</th>
                                           <th className="py-1 pr-3 text-center">Cancelled</th>
+                                          {showRef && <th className="py-1 pr-3 text-center">Re-issue</th>}
                                         </tr></thead>
                                         <tbody>
                                           {cr.map((r) => (
@@ -370,6 +388,7 @@ function NextBillingRunCard({ invoices, upcoming }: { invoices: Invoice[]; upcom
                                               <td className="py-1.5 pr-3 tabular-nums">{rand(r.cents)}</td>
                                               <td className="py-1.5 pr-3 text-center"><Dot on={r.paid} busy={r.busy} onClick={r.onPaid} title={r.paid ? "Paid" : "Mark paid"} /></td>
                                               <td className="py-1.5 pr-3 text-center"><Dot on={r.cancelled} busy={r.busy} onClick={r.onCancelled} title={r.cancelled ? "Cancelled" : "Cancel"} /></td>
+                                              {showRef && <td className="py-1.5 pr-3 text-center">{r.onReissue && !r.cancelled && !r.paid ? (<button type="button" onClick={r.onReissue} disabled={r.reissueBusy} className="rounded border border-border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-50" title="Void and regenerate this invoice at the current price">{r.reissueBusy ? "…" : "Re-issue"}</button>) : null}</td>}
                                             </tr>
                                           ))}
                                         </tbody>
@@ -829,6 +848,13 @@ export default function BillingTab() {
     })();
   }, [toast]);
 
+  const reloadInvoices = async () => {
+    try {
+      const i = await getAuthenticatedBackend().billing.listInvoices();
+      setInvoices(i.invoices || []);
+    } catch { /* non-fatal */ }
+  };
+
   const handleResend = async (invoiceId: number) => {
     setResendingId(invoiceId);
     try {
@@ -975,7 +1001,7 @@ export default function BillingTab() {
 
   return (
     <div className="space-y-6">
-      <NextBillingRunCard invoices={invoices} upcoming={expectedSubs} />
+      <NextBillingRunCard invoices={invoices} upcoming={expectedSubs} reloadInvoices={reloadInvoices} />
 
       <RevenueSummary invoices={billableInvoices} />
 

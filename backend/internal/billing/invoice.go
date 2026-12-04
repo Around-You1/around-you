@@ -370,6 +370,48 @@ func IssueFirstInvoice(ctx context.Context, partnerType string, partnerID int64)
 	return GenerateInvoice(ctx, subID, partnerType, partnerID, plan, tier, base, 0, start, end, due, true, proRata)
 }
 
+// ReissueInvoice voids an existing UNPAID invoice and regenerates it for the
+// SAME billing period at the subscription's CURRENT monthly price, recomputing
+// its line items and rep commissions and re-emailing it. Used to correct an
+// invoice that went out at the wrong amount (e.g. after fixing a partner's
+// pricing). Deleting the old row cascades its line items and commissions away.
+func ReissueInvoice(ctx context.Context, invoiceID int64) error {
+	var subID, partnerID int64
+	var partnerType, status, plan string
+	var tier int
+	var periodStart, periodEnd time.Time
+	if err := appdb.SQLDB.QueryRowContext(ctx, `
+		SELECT i.subscription_id, i.partner_type, i.partner_id, i.status,
+		       i.period_start, i.period_end,
+		       COALESCE(ps.plan, ''), COALESCE(ps.tier, 0)
+		FROM invoice i
+		JOIN partner_subscription ps ON ps.id = i.subscription_id
+		WHERE i.id = $1`, invoiceID,
+	).Scan(&subID, &partnerType, &partnerID, &status, &periodStart, &periodEnd, &plan, &tier); err != nil {
+		return err
+	}
+	if strings.EqualFold(strings.TrimSpace(status), "Paid") {
+		return fmt.Errorf("invoice is marked Paid - mark it unpaid before re-issuing")
+	}
+	var monthly int64
+	if err := appdb.SQLDB.QueryRowContext(ctx,
+		`SELECT monthly_cents FROM partner_subscription WHERE id = $1`, subID).Scan(&monthly); err != nil {
+		return err
+	}
+	// A first/onboarding invoice starts mid-month (period_start not the 1st) and is
+	// pro-rated; a recurring invoice starts on the 1st and bills the full month.
+	proRata := periodStart.Day() != 1
+	base := int(monthly)
+	if proRata {
+		base = prorateCents(base, periodStart)
+	}
+	due := periodStart.AddDate(0, 0, 2)
+	if _, err := appdb.SQLDB.ExecContext(ctx, `DELETE FROM invoice WHERE id = $1`, invoiceID); err != nil {
+		return err
+	}
+	return GenerateInvoice(ctx, subID, partnerType, partnerID, plan, tier, base, 0, periodStart, periodEnd, due, false, proRata)
+}
+
 // GenerateInvoice creates one invoice (+ its line items) for a subscription's
 // billing period and emails it. No-op if an invoice already exists for that
 // (subscription, period_start) — the idempotency the monthly run relies on.

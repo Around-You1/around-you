@@ -495,6 +495,30 @@ func ResendInvoice(ctx context.Context, req *ResendInvoiceRequest) (*ResendInvoi
 	return &ResendInvoiceResponse{OK: true}, nil
 }
 
+type ReissueInvoiceRequest struct {
+	InvoiceID int64 `json:"invoiceId"`
+}
+type ReissueInvoiceResponse struct {
+	OK bool `json:"ok"`
+}
+
+// ReissueInvoice voids an unpaid invoice and regenerates it at the partner's
+// current price (recomputing amount + commission) and re-emails it. SuperAdmin-only.
+//
+//encore:api auth method=POST path=/billing/invoice/reissue
+func ReissueInvoice(ctx context.Context, req *ReissueInvoiceRequest) (*ReissueInvoiceResponse, error) {
+	if !isSuperAdmin(ctx) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only a SuperAdmin can re-issue invoices"}
+	}
+	if req.InvoiceID == 0 {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "invoiceId is required"}
+	}
+	if err := billingcore.ReissueInvoice(ctx, req.InvoiceID); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: err.Error()}
+	}
+	return &ReissueInvoiceResponse{OK: true}, nil
+}
+
 type SendInvoiceCopyRequest struct {
 	InvoiceID int64  `json:"invoiceId"`
 	To        string `json:"to"`
