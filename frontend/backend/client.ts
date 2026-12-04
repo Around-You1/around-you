@@ -266,6 +266,7 @@ export const backend = {
     business: () => request("GET", "/analytics/business"),
     loyalty: () => request("GET", "/analytics/loyalty"),
     events: () => request("GET", "/analytics/events"),
+    categoryClicks: () => request("GET", "/analytics/category-clicks"),
     listingViews: (req: { entityType: string; entityId: number }) =>
       request("GET", "/analytics/listing-views", { query: req }),
     // "Locals" dropdown: every local guest who has signed in, with their

@@ -165,3 +165,78 @@ func ListingViews(ctx context.Context, req *ListingViewsRequest) (*ListingViewsR
 	}
 	return resp, nil
 }
+
+// --- Category clicks ---------------------------------------------------------
+
+type CategoryClick struct {
+	Category string  `json:"category"` // tab key: restaurants, services, attractions, ...
+	Count    int     `json:"count"`
+	Pct      float64 `json:"pct"` // share of total category clicks, 0..100
+}
+
+type CategoryClicksResponse struct {
+	Categories []CategoryClick `json:"categories"` // highest first
+	Total      int             `json:"total"`
+}
+
+// CategoryClicks returns, across ALL users and since launch, category
+// engagement per category — every time a category tab was opened
+// (event_type 'category_view', recorded from when tab-tracking went live) AND
+// every time a listing inside that category was opened (event_type
+// 'listing_view', recorded since the start) — plus each category's percentage
+// of the total. listing_view entity types (restaurant/service/attraction) are
+// normalised to the category keys so both signals land in one bucket.
+// SuperAdmin only.
+//
+//encore:api auth method=GET path=/analytics/category-clicks
+func CategoryClicks(ctx context.Context) (*CategoryClicksResponse, error) {
+	data := auth.FromContext(ctx)
+	if data == nil || data.User == nil || data.User.Role != "SuperAdmin" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only a SuperAdmin can view analytics"}
+	}
+
+	rows, err := appdb.SQLDB.QueryContext(ctx, `
+		SELECT
+			CASE entity_type
+				WHEN 'restaurant' THEN 'restaurants'
+				WHEN 'service'    THEN 'services'
+				WHEN 'attraction' THEN 'attractions'
+				ELSE entity_type
+			END AS cat,
+			COUNT(*)
+		FROM events
+		WHERE event_type IN ('category_view', 'listing_view')
+		  AND entity_type IS NOT NULL AND entity_type <> ''
+		GROUP BY 1
+		ORDER BY COUNT(*) DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	type row struct {
+		cat string
+		n   int
+	}
+	var list []row
+	resp := &CategoryClicksResponse{Categories: []CategoryClick{}}
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.cat, &r.n); err != nil {
+			return nil, err
+		}
+		list = append(list, r)
+		resp.Total += r.n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, r := range list {
+		pct := 0.0
+		if resp.Total > 0 {
+			pct = float64(r.n) * 100 / float64(resp.Total)
+		}
+		resp.Categories = append(resp.Categories, CategoryClick{Category: r.cat, Count: r.n, Pct: pct})
+	}
+	return resp, nil
+}

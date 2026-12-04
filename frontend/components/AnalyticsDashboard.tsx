@@ -105,8 +105,27 @@ interface EventsSummary {
   byTypeThisMonth: Record<string, number>;
   qrScanMonths: EventMonth[];
   topSearches: SearchCount[];
-  categoryViews: Record<string, number>;
 }
+
+interface CategoryClick {
+  category: string;
+  count: number;
+  pct: number;
+}
+interface CategoryClicksResponse {
+  categories: CategoryClick[];
+  total: number;
+}
+const CATEGORY_LABELS: Record<string, string> = {
+  restaurants: "Restaurants/Takeaways",
+  services: "Business/Services",
+  attractions: "Attractions/Activities",
+  retail: "Retail/Shops",
+  realestate: "Real Estate",
+  accommodation: "Accommodation/Caravan Parks",
+  nonprofit: "NPO / PBO",
+  marketsevents: "Markets/Events",
+};
 
 // "Locals" — the dropdown of individual local guests who have signed in, plus
 // the Daily/Weekly/Monthly/Yearly sign-in totals selector next to it.
@@ -373,6 +392,7 @@ export default function AnalyticsDashboard() {
   const [repStats, setRepStats] = useState<RepsAnalytics | null>(null);
   const [bizStats, setBizStats] = useState<BusinessMetrics | null>(null);
   const [events, setEvents] = useState<EventsSummary | null>(null);
+  const [categoryClicks, setCategoryClicks] = useState<CategoryClicksResponse | null>(null);
   const [loyalty, setLoyalty] = useState<LoyaltyStamp | null>(null);
   const [loading, setLoading] = useState(true);
   const [printMode, setPrintMode] = useState(false);
@@ -500,7 +520,7 @@ export default function AnalyticsDashboard() {
     setLoading(true);
     try {
       const backend = getAuthenticatedBackend();
-      const [activity, stats, biz, ev, charity, localsList, hgList, partnersList, overallSum, saList, loyaltyRes] = await Promise.all([
+      const [activity, stats, biz, ev, charity, localsList, hgList, partnersList, overallSum, saList, loyaltyRes, catClicks] = await Promise.all([
         backend.analytics.repActivity(),
         backend.analytics.reps(),
         backend.analytics.business(),
@@ -512,6 +532,7 @@ export default function AnalyticsDashboard() {
         backend.analytics.overallSummary().catch(() => null),
         backend.analytics.superadmins().catch(() => ({ superAdmins: [] })),
         backend.analytics.loyalty().catch(() => null),
+        backend.analytics.categoryClicks().catch(() => null),
       ]);
       setReps(activity.reps);
       setRepStats(stats);
@@ -525,6 +546,7 @@ export default function AnalyticsDashboard() {
       setOverallSummary(overallSum as any);
       setSuperAdmins((saList as any).superAdmins || []);
       setLoyalty(loyaltyRes as any);
+      setCategoryClicks(catClicks as any);
     } catch (error) {
       console.error("Failed to load analytics:", error);
       toast({ title: "Error", description: "Failed to load analytics", variant: "destructive" });
@@ -1478,18 +1500,33 @@ export default function AnalyticsDashboard() {
               </div>
             )}
 
-            {events.categoryViews && Object.keys(events.categoryViews).length > 0 && (
-              <div className="mt-6">
-                <p className="text-xs font-medium text-muted-foreground mb-2">Category selections this month</p>
-                <div className="flex flex-wrap gap-2">
-                  {Object.entries(events.categoryViews).sort((a, b) => b[1] - a[1]).map(([cat, count]) => (
-                    <span key={cat} className="text-xs px-2 py-1 rounded border bg-muted/40 border-border capitalize">
-                      {cat}: <span className="font-semibold">{count}</span>
-                    </span>
-                  ))}
-                </div>
+            </>
+          )}
+        </Section>
+
+        <Section title="Category clicks">
+          {!categoryClicks ? (
+            <Pending loading={loading} />
+          ) : categoryClicks.categories.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No category clicks recorded yet — these accrue as users open the category tabs (Restaurants, Business/Services, etc.).</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground mb-4">
+                Category engagement by all users since launch — every time a category was opened plus every listing viewed inside it — and each category's share of the {categoryClicks.total} total clicks.
+              </p>
+              <div className="space-y-2">
+                {categoryClicks.categories.map((c) => (
+                  <div key={c.category} className="flex items-center gap-3">
+                    <div className="w-44 sm:w-52 shrink-0 text-sm">{CATEGORY_LABELS[c.category] || c.category}</div>
+                    <div className="flex-1 min-w-0 bg-muted/40 rounded h-5 overflow-hidden">
+                      <div className="h-full bg-[#AEECE4]" style={{ width: `${c.pct}%` }} />
+                    </div>
+                    <div className="w-28 shrink-0 text-sm text-right tabular-nums">
+                      {c.count} <span className="text-muted-foreground">({c.pct.toFixed(1)}%)</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            )}
             </>
           )}
         </Section>
