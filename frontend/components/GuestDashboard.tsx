@@ -2276,7 +2276,7 @@ export default function GuestDashboard() {
                               readOnly={attraction.accessLevel === "Booking"}
                             />
                             )}
-                            {BOOKINGS_ENABLED && (attraction.offersBookings || attraction.accessLevel === "Booking") && (attraction.bookingItems?.length ?? 0) > 0 && (
+                            {bookingsEnabledFor(attraction.name) && (attraction.offersBookings || attraction.accessLevel === "Booking") && (attraction.bookingItems?.length ?? 0) > 0 && (
                               <Button
                                 size="sm"
                                 className="bg-brand hover:bg-brand/90 text-brand-foreground w-full sm:w-auto"
@@ -2285,7 +2285,7 @@ export default function GuestDashboard() {
                                 Click here to book at this establishment.
                               </Button>
                             )}
-                            {BOOKINGS_ENABLED && <RestaurantPreOrder entity={attraction as any} entityType="attraction" />}
+                            {bookingsEnabledFor(attraction.name) && <RestaurantPreOrder entity={attraction as any} entityType="attraction" />}
                             {discOffered(attraction) && (
                               <Button
                                 size="sm"
@@ -2388,7 +2388,7 @@ export default function GuestDashboard() {
                               </CollapsibleContent>
                             </Collapsible></HideWhenOptedOut>
 
-                            {BOOKINGS_ENABLED && attraction.offersBookings && (
+                            {bookingsEnabledFor(attraction.name) && attraction.offersBookings && (
                               <div className="mt-1">
                                 <span className="inline-block px-2 py-0.5 text-foreground rounded text-xs font-medium">Takes bookings</span>
                               </div>
