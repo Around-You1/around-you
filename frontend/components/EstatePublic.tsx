@@ -25,7 +25,7 @@ import {
 
 // When Real Estate is ready to go live for everyone, set this to false (or
 // remove the preview gate) and the views render for all guests.
-const PREVIEW_ONLY = true;
+const PREVIEW_ONLY = false;
 
 const TEAL = "#00C7BE";
 const TEAL_SOFT = "#AEECE4";
