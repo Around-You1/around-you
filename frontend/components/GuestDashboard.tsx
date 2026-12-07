@@ -14,7 +14,8 @@ import DirectionsDropdown from "../components/DirectionsDropdown";
 import AddressDirectionsButton from "../components/AddressDirectionsButton";
 import WhatsAppButton from "../components/WhatsAppButton";
 import { getAuthenticatedBackend } from "../lib/backend";
-import { enablePushNotifications, isPushEnabled } from "../lib/push";
+import { enablePushNotifications, isPushEnabled, getPushContext, type PushContext } from "../lib/push";
+import { ToastAction } from "@/components/ui/toast";
 import { signOut } from "../lib/auth";
 import { getCurrentPosition } from "../lib/geolocation";
 import { useToast } from "@/components/ui/use-toast";
@@ -314,6 +315,34 @@ export default function GuestDashboard() {
     });
   };
   const { toast } = useToast();
+  const [pushCtx, setPushCtx] = useState<PushContext | null>(null);
+  useEffect(() => { setPushCtx(getPushContext()); }, []);
+  const repromptedRef = useRef(false);
+  const turnOnAlerts = async () => {
+    const r = await enablePushNotifications();
+    if (r === "ok") { setPushOn(true); toast({ title: "Alerts on 🔔", description: "You'll be first to hear about new deals, draws and what's happening Around You." }); }
+    else if (r === "denied") toast({ title: "Notifications blocked", description: "Allow notifications for this site in your browser settings, then try again.", variant: "destructive" });
+    else if (r === "unsupported") toast({ title: "Add to Home Screen first", description: "On iPhone, add Around You to your Home Screen, open it, then turn on alerts.", variant: "destructive" });
+    else toast({ title: "Couldn't turn on alerts", description: "Please try again.", variant: "destructive" });
+  };
+  // One gentle re-prompt per session, at a high-intent moment (e.g. after
+  // grabbing a deal). Shows the right CTA for the device.
+  const maybeRepromptAlerts = () => {
+    if (pushOn || repromptedRef.current || !pushCtx) return;
+    repromptedRef.current = true;
+    if (pushCtx.supported) {
+      toast({
+        title: "Want first dibs on deals like this?",
+        description: "Turn on alerts to catch new deals and lucky-draw wins first — no spam, no tracking.",
+        action: <ToastAction altText="Turn on alerts" onClick={turnOnAlerts}>Turn on</ToastAction>,
+      });
+    } else if (pushCtx.needsInstall) {
+      toast({
+        title: "Get deal alerts on your iPhone",
+        description: "Add Around You to your Home Screen (Share → Add to Home Screen), then open it and turn on alerts.",
+      });
+    }
+  };
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const isLocalMode = user.role === "LocalGuest";
@@ -1548,19 +1577,24 @@ export default function GuestDashboard() {
           >
             {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
           </Button>
-          {!pushOn && (
+          {!pushOn && pushCtx && pushCtx.needsInstall && (
             <div className="rounded-xl border-2 border-brand bg-brand/5 p-4 space-y-2">
-              <p className="font-semibold text-foreground">🔔 Stay up to date with what's happening Around You</p>
-              <p className="text-sm text-muted-foreground">Turn on alerts to hear about new markets, events and important local info the moment they're posted — no spam, just what's happening near you.</p>
+              <p className="font-semibold text-foreground">🔔 Get deals &amp; lucky-draw alerts on your iPhone</p>
+              <p className="text-sm text-muted-foreground">Be first to grab new deals, lucky-draw wins, see markets and Alerts — no spam, no tracking. On iPhone, add Around You to your Home Screen first:</p>
+              <ol className="text-sm text-muted-foreground list-decimal pl-5 space-y-1">
+                <li>Tap the <strong>Share</strong> button (the <span aria-hidden="true">⬆️</span> square-with-an-arrow) at the bottom of Safari.</li>
+                <li>Scroll down and choose <strong>Add to Home Screen</strong>.</li>
+                <li>Open <strong>Around You</strong> from your Home Screen, then tap <strong>Turn on alerts</strong>.</li>
+              </ol>
+            </div>
+          )}
+          {!pushOn && pushCtx && !pushCtx.needsInstall && pushCtx.supported && (
+            <div className="rounded-xl border-2 border-brand bg-brand/5 p-4 space-y-2">
+              <p className="font-semibold text-foreground">🔔 Turn on alerts</p>
+              <p className="text-sm text-muted-foreground">Be first to grab new deals, lucky-draw wins, see markets and Alerts — no spam, no tracking.</p>
               <Button
                 className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold"
-                onClick={async () => {
-                  const r = await enablePushNotifications();
-                  if (r === "ok") { setPushOn(true); toast({ title: "Alerts on", description: "You'll be kept up to date with what's happening Around You." }); }
-                  else if (r === "denied") toast({ title: "Notifications blocked", description: "Allow notifications for this site in your browser settings to get alerts.", variant: "destructive" });
-                  else if (r === "unsupported") toast({ title: "Not supported here", description: "On iPhone, add the app to your home screen first, then try again.", variant: "destructive" });
-                  else toast({ title: "Couldn't turn on alerts", description: "Please try again.", variant: "destructive" });
-                }}
+                onClick={turnOnAlerts}
               >
                 Turn on alerts
               </Button>
@@ -2509,7 +2543,7 @@ export default function GuestDashboard() {
         )}
         {redeemFor && (
           <RedeemModal
-            onClose={() => setRedeemFor(null)}
+            onClose={() => { setRedeemFor(null); maybeRepromptAlerts(); }}
             entityType={redeemFor.entityType}
             entityId={redeemFor.entityId}
             entityName={redeemFor.entityName}

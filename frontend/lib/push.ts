@@ -81,3 +81,29 @@ export async function isPushEnabled(): Promise<boolean> {
     return false;
   }
 }
+
+export type PushContext = {
+  supported: boolean;    // this browser context can do web push right now
+  isIOS: boolean;        // iPhone / iPad / iPod (incl. iPadOS reporting as Mac)
+  isStandalone: boolean; // running as an installed Home-Screen app (PWA)
+  needsInstall: boolean; // iOS in a browser tab: must add to Home Screen first
+};
+
+// Describes whether THIS device can enable push, and if not, why — so the UI
+// can show the right call to action (enable vs. "Add to Home Screen").
+export function getPushContext(): PushContext {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return { supported: false, isIOS: false, isStandalone: false, needsInstall: false };
+  }
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/i.test(ua)
+    || (navigator.platform === "MacIntel" && (navigator as any).maxTouchPoints > 1); // iPadOS reports as Mac
+  const isStandalone =
+    (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches)
+    || (navigator as any).standalone === true;
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  // iOS only allows web push for an installed Home-Screen app; in a Safari tab
+  // there is no path to enable it, so the user must install first.
+  const needsInstall = isIOS && !isStandalone;
+  return { supported, isIOS, isStandalone, needsInstall };
+}
