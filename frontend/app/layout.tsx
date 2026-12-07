@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "@/lib/mobile.css";
 import { Providers } from "./providers";
@@ -7,6 +7,19 @@ import ThemeToggle from "@/components/ThemeToggle";
 export const metadata: Metadata = {
   title: "Around You",
   description: "Around You — guest, partner and admin portal",
+  applicationName: "Around You",
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Around You" },
+  icons: {
+    icon: "/app-icon-512.png",
+    apple: "/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0e2638",
 };
 
 export default function RootLayout({
