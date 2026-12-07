@@ -255,6 +255,10 @@ export default function GuestDashboard() {
         if (cancelled) return;
         const items = (res?.notifications || []) as NotifItem[];
         setNotifItems(items);
+        try {
+          const ids = items.map((n) => Number(n.id)).filter((x) => x > 0);
+          if (ids.length) getAuthenticatedBackend().notifications.seen({ ids }).catch(() => {});
+        } catch { /* ignore */ }
         const maxId = items.length ? Math.max(...items.map((n) => Number(n.id) || 0)) : 0;
         if (maxId > 0) {
           try { localStorage.setItem("aroundYouLastSeenNotif", String(maxId)); } catch { /* ignore */ }

@@ -73,6 +73,11 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState("accommodations");
   const [modOpenCount, setModOpenCount] = useState(0);
   const [pendingCouncillors, setPendingCouncillors] = useState(0);
+  const [alertReport, setAlertReport] = useState<any>(null);
+  const loadAlerts = async () => {
+    try { const r: any = await getAuthenticatedBackend().analytics.alerts(); setAlertReport(r); } catch { /* ignore */ }
+  };
+  useEffect(() => { loadAlerts(); }, []);
   const [pendingByCat, setPendingByCat] = useState<Record<string, number>>({});
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
@@ -305,7 +310,7 @@ export default function AdminDashboard() {
                 try {
                   const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim(), body: pushBody.trim(), audience: "local", expiresAt: pushExpires ? new Date(pushExpires).toISOString() : undefined, images: pushImages });
                   toast({ title: "Notification sent", description: `Delivered to ${res?.sent ?? 0} device${res?.sent === 1 ? "" : "s"}${res?.failed ? `, ${res.failed} failed` : ""}.` });
-                  setPushTitle(""); setPushBody(""); setPushExpires(""); setPushImages([]);
+                  setPushTitle(""); setPushBody(""); setPushExpires(""); setPushImages([]); loadAlerts();
                 } catch (e: any) {
                   toast({ title: "Couldn't send", description: e?.message || "Please try again.", variant: "destructive" });
                 } finally { setPushSending(false); }
@@ -314,6 +319,60 @@ export default function AdminDashboard() {
               {pushSending ? "Sending…" : "Send to all Locals"}
             </Button>
           </div>
+        </div>
+
+        <div className="rounded-xl border border-border p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-foreground">Alert delivery</h2>
+            <button type="button" onClick={loadAlerts} className="text-xs text-brand hover:underline">Refresh</button>
+          </div>
+          {!alertReport ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <div className="rounded-lg border border-border px-4 py-3 min-w-[140px]">
+                  <p className="text-xs text-muted-foreground">Locals (in-app reach)</p>
+                  <p className="text-2xl font-bold">{alertReport.totalLocals}</p>
+                </div>
+                <div className="rounded-lg border border-border px-4 py-3 min-w-[140px]">
+                  <p className="text-xs text-muted-foreground">Locals with alerts on</p>
+                  <p className="text-2xl font-bold">{alertReport.alertsOnLocals}</p>
+                </div>
+                <div className="rounded-lg border border-border px-4 py-3 min-w-[140px]">
+                  <p className="text-xs text-muted-foreground">Locals + Guests with alerts on</p>
+                  <p className="text-2xl font-bold">{alertReport.alertsOnAll}</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                &ldquo;In-app reach&rdquo; is every Local who sees the alert when they open the app. &ldquo;Alerts on&rdquo; is how many receive a phone push. &ldquo;Opened&rdquo; counts recipients who have opened each alert in their inbox &mdash; it grows as people open the app.
+              </p>
+              {alertReport.alerts && alertReport.alerts.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-muted-foreground">
+                      <th className="py-1 pr-3">Alert</th>
+                      <th className="py-1 pr-3">Sent</th>
+                      <th className="py-1 pr-3">Audience</th>
+                      <th className="py-1 pr-3 text-right">Opened</th>
+                    </tr></thead>
+                    <tbody>
+                      {alertReport.alerts.map((a: any) => (
+                        <tr key={a.id} className="border-t border-border/50">
+                          <td className="py-1.5 pr-3">{a.title || "(no title)"}</td>
+                          <td className="py-1.5 pr-3 whitespace-nowrap">{a.createdAt ? new Date(a.createdAt).toLocaleString() : "\u2014"}</td>
+                          <td className="py-1.5 pr-3">{a.audience === "all" ? "Everyone" : "Locals"}</td>
+                          <td className="py-1.5 pr-3 text-right tabular-nums">{a.opens}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No alerts sent yet.</p>
+              )}
+            </>
+          )}
         </div>
 
         <div className="space-y-2">

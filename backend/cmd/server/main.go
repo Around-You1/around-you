@@ -181,6 +181,7 @@ func main() {
 	r.auth("GET /analytics/business", httpx.Empty(analytics.BusinessMetrics))
 	r.auth("GET /analytics/loyalty", httpx.Empty(analytics.LoyaltyStamps))
 	r.auth("GET /analytics/events", httpx.Empty(analytics.EventsSummary))
+	r.auth("GET /analytics/category-clicks", httpx.Empty(analytics.CategoryClicks))
 	r.auth("GET /analytics/listing-views", httpx.Query(analytics.ListingViews))
 	r.auth("GET /analytics/locals", httpx.Empty(analytics.LocalsList))
 	r.auth("GET /analytics/locals/logins", httpx.Query(analytics.LocalLoginTotals))
@@ -194,6 +195,7 @@ func main() {
 	r.auth("GET /analytics/overall", httpx.Empty(analytics.OverallSummary))
 	r.auth("GET /analytics/overall/logins", httpx.Query(analytics.OverallLoginTotals))
 	r.auth("GET /analytics/overall/signins", httpx.Query(analytics.OverallSignins))
+	r.auth("GET /analytics/alerts", httpx.Empty(analytics.AlertsReport))
 	r.auth("GET /analytics/superadmins", httpx.Empty(analytics.SuperAdminsList))
 	r.auth("GET /analytics/superadmins/logins", httpx.Query(analytics.SuperAdminLoginTotals))
 	r.auth("GET /analytics/superadmins/signins", httpx.Query(analytics.SuperAdminSignins))
@@ -211,6 +213,7 @@ func main() {
 	r.auth("POST /admin/councillors/status", httpx.Body(push.SetCouncillorStatus))
 	r.auth("POST /admin/councillors/delete", httpx.Body(push.DeleteCouncillor))
 	r.auth("POST /notifications/opened", httpx.Empty(push.NotificationOpened))
+	r.auth("POST /notifications/seen", httpx.Body(push.NotificationSeen))
 
 	// ---- Accommodation (auth) ----------------------------------------------
 	r.auth("GET /accommodation", httpx.Query(accommodation.List))

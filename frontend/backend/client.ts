@@ -267,6 +267,7 @@ export const backend = {
     loyalty: () => request("GET", "/analytics/loyalty"),
     events: () => request("GET", "/analytics/events"),
     categoryClicks: () => request("GET", "/analytics/category-clicks"),
+    alerts: () => request("GET", "/analytics/alerts"),
     listingViews: (req: { entityType: string; entityId: number }) =>
       request("GET", "/analytics/listing-views", { query: req }),
     // "Locals" dropdown: every local guest who has signed in, with their
@@ -330,6 +331,7 @@ export const backend = {
       request("GET", "/notifications/recent", { query: { postalCode: req?.postalCode } }),
     // Auth: records a sign-in for the current user when they open a notification.
     opened: () => request("POST", "/notifications/opened", {}),
+    seen: (req: { ids: number[] }) => request("POST", "/notifications/seen", { body: req }),
   },
   councillor: {
     // Public: a ward councillor registers (goes to the SuperAdmin pending queue).

@@ -392,3 +392,27 @@ func NotificationOpened(ctx context.Context) (*OpenedResponse, error) {
 		`INSERT INTO sessions (token, user_id) VALUES ($1, $2)`, token, data.UserID)
 	return &OpenedResponse{OK: true}, nil
 }
+
+type SeenRequest struct {
+	IDs []int64 `json:"ids"`
+}
+type SeenResponse struct {
+	OK bool `json:"ok"`
+}
+
+// NotificationSeen records that the current user has opened specific broadcast
+// alerts in their in-app inbox (one row per user+notification, deduped). Powers
+// the per-alert "opens" count in the Alert Delivery report. Best-effort.
+//
+//encore:api auth method=POST path=/notifications/seen
+func NotificationSeen(ctx context.Context, req *SeenRequest) (*SeenResponse, error) {
+	data := auth.FromContext(ctx)
+	if data == nil || data.UserID == 0 || len(req.IDs) == 0 {
+		return &SeenResponse{OK: true}, nil
+	}
+	_, _ = appdb.SQLDB.ExecContext(ctx, `
+		INSERT INTO notification_opens (notification_id, user_id)
+		SELECT unnest($1::bigint[]), $2
+		ON CONFLICT DO NOTHING`, pq.Array(req.IDs), data.UserID)
+	return &SeenResponse{OK: true}, nil
+}
