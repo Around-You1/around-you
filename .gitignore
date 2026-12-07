@@ -10,3 +10,6 @@ backup-log.txt
 
 # local backend build-verify archive (not for commit)
 backend-verify.tgz
+
+# temporary icon-selection scratch (safe to delete)
+frontend/public/_iconpick/
