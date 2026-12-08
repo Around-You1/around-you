@@ -40,6 +40,7 @@ import (
 	"backend_encore/app/preorder"
 	"backend_encore/app/rating"
 	"backend_encore/app/push"
+	"backend_encore/app/seo"
 	"backend_encore/app/redemption"
 	"backend_encore/app/repinvoice"
 	"backend_encore/app/repnearby"
@@ -205,6 +206,7 @@ func main() {
 	r.auth("POST /push/subscribe", httpx.Body(push.Subscribe))
 	r.auth("POST /push/send", httpx.Body(push.Send))
 	r.public("GET /notifications/recent", httpx.Query(push.RecentNotifications))
+	r.public("GET /public/seo/listings", httpx.Empty(seo.Listings))
 	r.public("POST /councillor/register", httpx.Body(push.CouncillorRegister))
 	r.public("POST /councillor/me", httpx.Body(push.CouncillorMe))
 	r.public("POST /councillor/alert", httpx.Body(push.CouncillorAlert))

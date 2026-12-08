@@ -5,8 +5,13 @@ import { Providers } from "./providers";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
-  title: "Around You",
-  description: "Around You — guest, partner and admin portal",
+  metadataBase: new URL("https://aroundyou.co.za"),
+  title: {
+    default: "Around You — Find Restaurants, Takeaways, Markets & Things to Do Near You",
+    template: "%s | Around You",
+  },
+  description:
+    "Discover local restaurants, takeaways, shops, markets, attractions and services near you in South Africa — with exclusive local-only deals on the Around You app.",
   applicationName: "Around You",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Around You" },
   icons: {
