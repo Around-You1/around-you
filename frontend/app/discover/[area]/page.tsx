@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchListings, areasFrom, slugify, CATEGORY_LABELS, CATEGORY_ORDER, type SeoItem } from "@/lib/seo";
+import { fetchListings, areasFrom, slugify, canonicalArea, CATEGORY_LABELS, CATEGORY_ORDER, type SeoItem } from "@/lib/seo";
 import SeoFunnel from "@/components/SeoFunnel";
 
 export const revalidate = 3600;
@@ -11,7 +11,7 @@ async function load(areaSlug: string) {
   const areas = areasFrom(items);
   const match = areas.find((a) => a.slug === areaSlug);
   const areaName = match?.area || "";
-  const inArea = items.filter((i) => slugify(i.area) === areaSlug);
+  const inArea = items.filter((i) => slugify(canonicalArea(i.area)) === areaSlug);
   return { areaName, inArea };
 }
 

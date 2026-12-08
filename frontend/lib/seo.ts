@@ -24,10 +24,45 @@ export function slugify(s: string): string {
   return (s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "area";
 }
 
+// --- Area-name normalisation -------------------------------------------------
+// Partners/reps type an area many ways ("Saint Helena Bay", "St Helena bay",
+// "SHB"). normKey folds casing, punctuation and Saint/St so those already
+// collapse; AREA_ABBREV expands known nicknames/abbreviations to the full name.
+function normKey(s: string): string {
+  return (s || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bsaint\b/g, "st")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+const AREA_ABBREV: Record<string, string> = {
+  "shb": "st helena bay",
+  "s h b": "st helena bay",
+  "st helena": "st helena bay",
+  "helena bay": "st helena bay",
+  "britania bay": "britannia bay",
+  "brittania bay": "britannia bay",
+  "shelly point": "shelley point",
+};
+// Display overrides where plain title-case would be wrong (add as needed).
+const AREA_DISPLAY: Record<string, string> = {};
+function titleCase(k: string): string {
+  return k.split(" ").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+// Every spelling/casing/abbreviation of an area folds into one canonical name,
+// so all variants share a single /discover/<area> page (concentrating SEO).
+export function canonicalArea(raw: string): string {
+  let k = normKey(raw);
+  if (!k) return (raw || "").trim();
+  if (AREA_ABBREV[k]) k = AREA_ABBREV[k];
+  return AREA_DISPLAY[k] || titleCase(k);
+}
+
 const BACKEND = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
 
-// Server-side fetch of the public SEO listings, cached/revalidated hourly so the
-// pages stay crawlable and fast without hammering the backend.
+// Server-side fetch of the public SEO listings, revalidated hourly.
 export async function fetchListings(): Promise<SeoItem[]> {
   if (!BACKEND) return [];
   try {
@@ -41,13 +76,14 @@ export async function fetchListings(): Promise<SeoItem[]> {
 }
 
 export function areasFrom(items: SeoItem[]): { area: string; slug: string; count: number }[] {
-  const m = new Map<string, number>();
+  const m = new Map<string, { area: string; slug: string; count: number }>();
   for (const it of items) {
-    const a = (it.area || "").trim();
-    if (!a) continue;
-    m.set(a, (m.get(a) || 0) + 1);
+    const name = canonicalArea(it.area);
+    if (!name) continue;
+    const slug = slugify(name);
+    const cur = m.get(slug) || { area: name, slug, count: 0 };
+    cur.count++;
+    m.set(slug, cur);
   }
-  return Array.from(m.entries())
-    .map(([area, count]) => ({ area, slug: slugify(area), count }))
-    .sort((a, b) => b.count - a.count || a.area.localeCompare(b.area));
+  return Array.from(m.values()).sort((a, b) => b.count - a.count || a.area.localeCompare(b.area));
 }
