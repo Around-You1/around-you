@@ -137,3 +137,12 @@
     color: var(--foreground);
   }
 }
+
+/* Messages & Alerts button: blink while there is an unread (latest) message. */
+@keyframes ayBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.animate-ay-blink {
+  animation: ayBlink 1.1s ease-in-out infinite;
+}

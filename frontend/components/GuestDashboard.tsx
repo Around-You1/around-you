@@ -1166,6 +1166,19 @@ export default function GuestDashboard() {
     );
   };
 
+  // Messages & Alerts button — rendered directly under the Emergency button in
+  // both Local and Guest modes. Blinks while there is an unread (latest) message;
+  // the blink stops once the inbox is opened and the newest message is seen.
+  const messagesAlertsButton = (
+    <Button
+      variant={hasUnreadNotif ? "default" : "outline"}
+      className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold animate-ay-blink" : "w-full border-brand text-brand hover:bg-brand/10"}
+      onClick={() => setShowNotifs(true)}
+    >
+      {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
+    </Button>
+  );
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-brand/10 to-background px-6 pt-3 pb-6">
       <div className="max-w-7xl mx-auto space-y-3 pt-3 pb-6">
@@ -1177,6 +1190,7 @@ export default function GuestDashboard() {
               <p className="text-lg text-muted-foreground">Local Guest</p>
             </div>
             <EmergencyButton postalCode={localPostal} />
+            {messagesAlertsButton}
             <AppInstallButtons />
           </div>
         ) : (
@@ -1187,6 +1201,7 @@ export default function GuestDashboard() {
               <p className="text-lg text-muted-foreground">{accommodation!.name}</p>
             </div>
             <EmergencyButton postalCode={accommodation!.postalCode || ""} accommodationId={accommodation!.id} />
+            {messagesAlertsButton}
             <AppInstallButtons />
             <SuggestionsBanner ownerType="accommodation" ownerId={accommodation!.id} backName={accommodation!.name} />
             <Card>
@@ -1570,13 +1585,6 @@ export default function GuestDashboard() {
         <div className="space-y-3">
           {BOOKINGS_ANY_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
           <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyStamps(true)}>My Stamp Cards</Button>
-          <Button
-            variant={hasUnreadNotif ? "default" : "outline"}
-            className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold" : "w-full border-brand text-brand hover:bg-brand/10"}
-            onClick={() => setShowNotifs(true)}
-          >
-            {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
-          </Button>
           {!pushOn && pushCtx && pushCtx.needsInstall && (
             <div className="rounded-xl border-2 border-brand bg-brand/5 p-4 space-y-2">
               <p className="font-semibold text-foreground">🔔 Get deals &amp; lucky-draw alerts on your iPhone</p>
@@ -1611,8 +1619,8 @@ export default function GuestDashboard() {
               {isLocalMode && (
                 <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/​Caravan Parks ({localAccommodations.length})</TabsTrigger>
               )}
-              <TabsTrigger value="nonprofit" className={GREEN_TAB}>NPO / PBO ({npoServices.length})</TabsTrigger>
               <TabsTrigger value="marketsevents" className={GREEN_TAB}>Markets/​Events ({marketsEventsServices.length})</TabsTrigger>
+              <TabsTrigger value="nonprofit" className={GREEN_TAB}>NPO / PBO ({npoServices.length})</TabsTrigger>
             </TabsList>
             <div ref={signOutAnchorRef} className="scroll-mt-2">
               <Button variant="outline" className="w-full" onClick={async () => { await signOut(); window.location.href = "/"; }}>Sign out</Button>
