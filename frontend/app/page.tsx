@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabase";
 import { getAuthenticatedBackend } from "@/lib/backend";
+import { hasUnreadAlert } from "@/lib/alertFlag";
 import LoadingScreen from "@/components/LoadingScreen";
 import TutorialIntro from "@/components/tutorial/TutorialIntro";
 import { useTutorial } from "@/components/tutorial/TutorialProvider";
@@ -38,42 +39,42 @@ export default function Page() {
   // of the landing flow waits until the user taps Start or Skip.
   const [introDone, setIntroDone] = useState(false);
   const tutorial = useTutorial();
+  const [bypassing, setBypassing] = useState(false);
 
-  // Installed-app icon launch: when a returning Local/Guest opens the app from
-  // their home-screen icon (standalone display mode) with a live session, jump
-  // STRAIGHT to their dashboard with Messages & Alerts open — skipping the
-  // landing and the Guest/Local/Partner page. Records the open by role.
-  // One-shot per launch (sessionStorage) so a stale session can never loop.
+  // Alert shortcut. The installed app's manifest start_url is "/?pwa=1", so an
+  // icon launch lands here with ?pwa=1 — a plain visit to aroundyou.co.za never
+  // does, and so always sees the landing + role-select. ONLY when (a) launched
+  // from the icon, (b) a Local/Guest is signed in on this device, and (c) there
+  // is an unread alert (the same flag that drives the app-icon badge) do we skip
+  // the landing and go straight to Messages & Alerts.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const standalone =
-        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-        (navigator as unknown as { standalone?: boolean }).standalone === true;
-      if (!standalone) return;
-      if (sessionStorage.getItem("ayIconRouted") === "1") return;
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("pwa") !== "1") return; // not an icon launch -> normal landing
+    const hash = window.location.hash || "";
+    if (
+      p.get("code") || p.get("accessCode") || p.get("role") || p.get("panel") ||
+      hash.includes("access_token") || hash.includes("type=")
+    ) return;
 
-      const p = new URLSearchParams(window.location.search);
-      const hash = window.location.hash || "";
-      // Leave deep-links / QR / access-code / magic-link returns to their own handlers.
-      if (
-        p.get("code") || p.get("accessCode") || p.get("role") || p.get("panel") ||
-        hash.includes("access_token") || hash.includes("type=")
-      ) return;
+    const token = localStorage.getItem("token");
+    let user: { role?: string } | null = null;
+    try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { user = null; }
+    if (!token || !user || !user.role) return; // not signed in -> normal landing
+    const role = user.role === "LocalGuest" ? "local" : user.role === "Guest" ? "guest" : "";
+    if (!role) return;
 
-      const token = localStorage.getItem("token");
-      let user: { role?: string } | null = null;
-      try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { user = null; }
-      if (!token || !user || !user.role) return;
-      const role = user.role === "LocalGuest" ? "local" : user.role === "Guest" ? "guest" : "";
-      if (!role) return;
-
-      sessionStorage.setItem("ayIconRouted", "1");
+    let cancelled = false;
+    setBypassing(true);
+    hasUnreadAlert().then((unread) => {
+      if (cancelled) return;
+      if (!unread) { setBypassing(false); return; } // no pending alert -> normal landing
       try {
         getAuthenticatedBackend().events.record({ eventType: "app_icon_open", entityType: role }).catch(() => {});
       } catch { /* analytics must never block the launch */ }
       window.location.replace(role === "local" ? "/local-dashboard?notifications=1" : "/guest-dashboard?notifications=1");
-    } catch { /* never break the landing */ }
+    });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -195,6 +196,10 @@ export default function Page() {
   // about to redirect away to /portal), the landing page's code has actually
   // finished loading, AND the minimum display time has passed — never before.
   const ready = !checking && chunkLoaded && minTimeElapsed;
+
+  // While deciding whether an icon launch with a pending alert should bypass the
+  // landing, render nothing so the role-select never flashes.
+  if (bypassing) return null;
 
   if (!SKIP_INTRO && !introDone) {
     return <TutorialIntro onDone={() => setIntroDone(true)} />;

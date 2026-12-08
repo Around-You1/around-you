@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchListings, areasFrom, CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/seo";
+import { fetchListings, discoverAreas, CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/seo";
 import SeoFunnel from "@/components/SeoFunnel";
 
 export const revalidate = 3600;
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function DiscoverIndex() {
   const items = await fetchListings();
-  const areas = areasFrom(items);
+  const areas = discoverAreas(items);
   const cats = CATEGORY_ORDER.filter((c) => items.some((i) => i.category === c));
   return (
     <main className="min-h-screen bg-white text-gray-900">
@@ -38,7 +38,7 @@ export default async function DiscoverIndex() {
                 >
                   <span className="font-medium">{a.area}</span>
                   <span className="ml-2 text-sm text-gray-500">
-                    {a.count} place{a.count === 1 ? "" : "s"}
+                    {a.count > 0 ? `${a.count} place${a.count === 1 ? "" : "s"}` : "St Helena Bay area"}
                   </span>
                 </Link>
               </li>

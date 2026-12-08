@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { fetchListings, areasFrom } from "@/lib/seo";
+import { fetchListings, discoverAreas } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/how-it-works`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
   ];
   try {
-    const areas = areasFrom(await fetchListings());
+    const areas = discoverAreas(await fetchListings());
     for (const a of areas) {
       urls.push({ url: `${base}/discover/${a.slug}`, lastModified: now, changeFrequency: "daily", priority: 0.8 });
     }

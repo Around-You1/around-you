@@ -38,6 +38,7 @@ import AppInstallButtons from "../components/AppInstallButtons";
 import AccommodationForm from "../components/AccommodationForm";
 import SuggestionsBanner from "../components/SuggestionsBanner";
 import EmergencyButton from "../components/EmergencyButton";
+import { clearUnreadAlert } from "@/lib/alertFlag";
 import SuggestionsManager from "../components/SuggestionsManager";
 
 const FALLBACK = "The company has opted not to make this information visible.";
@@ -242,6 +243,7 @@ export default function GuestDashboard() {
       try { getAuthenticatedBackend().events.record({ eventType: "push_open", entityType: t || "notification", entityId: 0 }); } catch { /* ignore */ }
     }
     try { (navigator as any).clearAppBadge?.(); } catch { /* ignore */ }
+    clearUnreadAlert();
   }, [searchParams]);
 
   // Load recent broadcasts whenever the inbox opens, and mark them all as seen
@@ -267,6 +269,8 @@ export default function GuestDashboard() {
           knownLatestNotifRef.current = Math.max(knownLatestNotifRef.current, maxId);
         }
         setHasUnreadNotif(false);
+        try { (navigator as any).clearAppBadge?.(); } catch { /* ignore */ }
+        clearUnreadAlert();
       })
       .catch(() => { if (!cancelled) setNotifItems([]); })
       .finally(() => { if (!cancelled) setNotifLoading(false); });

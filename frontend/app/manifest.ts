@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Around You",
     description:
       "Everything local, Around You — deals, markets, events, restaurants and more near you.",
-    start_url: "/",
+    start_url: "/?pwa=1",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

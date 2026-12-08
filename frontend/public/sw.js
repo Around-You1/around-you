@@ -6,6 +6,10 @@
 
 const CACHE = "around-you-v4";
 const PRECACHE = ["/emergency.html", "/offline.html", "/app-icon-512.png"];
+// Shared "unread alert" flag (mirrors the app-icon badge). Kept in its own cache
+// so it survives SW activations — see the KEEP list in the activate handler.
+const ALERT_STATE = "ay-alert-state";
+const ALERT_KEY = "/__ay_unread_alert";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -16,7 +20,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ALERT_STATE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -74,11 +78,20 @@ self.addEventListener("push", function (event) {
     })
   );
   if (navigator.setAppBadge) { try { navigator.setAppBadge(1); } catch (e) {} }
+  // Record an unread alert so the icon-launch shortcut knows to jump to it.
+  event.waitUntil(
+    caches.open(ALERT_STATE).then(function (c) {
+      return c.put(ALERT_KEY, new Response(JSON.stringify({ unread: true, at: Date.now() })));
+    }).catch(function () {})
+  );
 });
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   if (navigator.clearAppBadge) { try { navigator.clearAppBadge(); } catch (e) {} }
+  event.waitUntil(
+    caches.open(ALERT_STATE).then(function (c) { return c.delete(ALERT_KEY); }).catch(function () {})
+  );
   var url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {

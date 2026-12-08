@@ -45,6 +45,10 @@ const AREA_ABBREV: Record<string, string> = {
   "britania bay": "britannia bay",
   "brittania bay": "britannia bay",
   "shelly point": "shelley point",
+  "stompneusbaai": "stompneus bay",
+  "stompneus baai": "stompneus bay",
+  "steenberg s cove": "steenbergs cove",
+  "steenbergscove": "steenbergs cove",
 };
 // Display overrides where plain title-case would be wrong (add as needed).
 const AREA_DISPLAY: Record<string, string> = {};
@@ -86,4 +90,48 @@ export function areasFrom(items: SeoItem[]): { area: string; slug: string; count
     m.set(slug, cur);
   }
   return Array.from(m.values()).sort((a, b) => b.count - a.count || a.area.localeCompare(b.area));
+}
+
+// --- Greater St Helena Bay region --------------------------------------------
+// The bay is a cluster of sub-areas. Each of these gets its own /discover page
+// even before it has dedicated listings, so a search like "restaurants in
+// Shelley Point" can surface Around You; each sub-area page also shows the wider
+// St Helena Bay catalogue (see areaListings) so it is useful, never empty.
+// Names here MUST equal what canonicalArea() returns.
+export const SHB_HUB = "St Helena Bay";
+export const SHB_SUBAREAS = [
+  "Shelley Point", "Stompneus Bay", "Britannia Bay", "Laingville",
+  "Golden Mile", "Sandy Point", "Steenbergs Cove", "Da Gama Bay",
+];
+export function isShbArea(name: string): boolean {
+  return name === SHB_HUB || SHB_SUBAREAS.includes(name);
+}
+
+export type AreaEntry = { area: string; slug: string; count: number };
+
+// Areas to list on /discover and in the sitemap: every area that actually has
+// listings, PLUS the full St Helena Bay region (hub + sub-areas) even at zero
+// listings — so those pages exist for search engines regardless of the backend.
+export function discoverAreas(items: SeoItem[]): AreaEntry[] {
+  const bySlug = new Map<string, AreaEntry>();
+  for (const a of areasFrom(items)) bySlug.set(a.slug, a);
+  for (const name of [SHB_HUB, ...SHB_SUBAREAS]) {
+    const slug = slugify(name);
+    if (!bySlug.has(slug)) bySlug.set(slug, { area: name, slug, count: 0 });
+  }
+  return Array.from(bySlug.values()).sort((a, b) => b.count - a.count || a.area.localeCompare(b.area));
+}
+
+// Listings for an area page: the area's own listings (direct), plus — for any
+// St Helena Bay sub-area or the hub — the rest of the St Helena Bay region as
+// "nearby", so a sub-area page is never thin.
+export function areaListings(items: SeoItem[], areaSlug: string): { direct: SeoItem[]; nearby: SeoItem[] } {
+  const direct = items.filter((i) => slugify(canonicalArea(i.area)) === areaSlug);
+  const entry = discoverAreas(items).find((a) => a.slug === areaSlug);
+  let nearby: SeoItem[] = [];
+  if (entry && isShbArea(entry.area)) {
+    const directSet = new Set(direct);
+    nearby = items.filter((i) => isShbArea(canonicalArea(i.area)) && !directSet.has(i));
+  }
+  return { direct, nearby };
 }
