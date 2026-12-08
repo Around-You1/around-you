@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   title: "Around You",
   description: "Around You — guest, partner and admin portal",
   applicationName: "Around You",
-  manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Around You" },
   icons: {
     icon: "/app-icon-512.png",
