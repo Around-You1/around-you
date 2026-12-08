@@ -39,6 +39,43 @@ export default function Page() {
   const [introDone, setIntroDone] = useState(false);
   const tutorial = useTutorial();
 
+  // Installed-app icon launch: when a returning Local/Guest opens the app from
+  // their home-screen icon (standalone display mode) with a live session, jump
+  // STRAIGHT to their dashboard with Messages & Alerts open — skipping the
+  // landing and the Guest/Local/Partner page. Records the open by role.
+  // One-shot per launch (sessionStorage) so a stale session can never loop.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const standalone =
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        (navigator as unknown as { standalone?: boolean }).standalone === true;
+      if (!standalone) return;
+      if (sessionStorage.getItem("ayIconRouted") === "1") return;
+
+      const p = new URLSearchParams(window.location.search);
+      const hash = window.location.hash || "";
+      // Leave deep-links / QR / access-code / magic-link returns to their own handlers.
+      if (
+        p.get("code") || p.get("accessCode") || p.get("role") || p.get("panel") ||
+        hash.includes("access_token") || hash.includes("type=")
+      ) return;
+
+      const token = localStorage.getItem("token");
+      let user: { role?: string } | null = null;
+      try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { user = null; }
+      if (!token || !user || !user.role) return;
+      const role = user.role === "LocalGuest" ? "local" : user.role === "Guest" ? "guest" : "";
+      if (!role) return;
+
+      sessionStorage.setItem("ayIconRouted", "1");
+      try {
+        getAuthenticatedBackend().events.record({ eventType: "app_icon_open", entityType: role }).catch(() => {});
+      } catch { /* analytics must never block the launch */ }
+      window.location.replace(role === "local" ? "/local-dashboard?notifications=1" : "/guest-dashboard?notifications=1");
+    } catch { /* never break the landing */ }
+  }, []);
+
   useEffect(() => {
     let active = true;
     import("@/components/LoginPage")
