@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   description:
     "Discover local restaurants, takeaways, shops, markets, attractions and services near you in South Africa — with exclusive local-only deals on the Around You app.",
   applicationName: "Around You",
+  verification: { google: "NsaP4MukRh1h7QmdQeMekYiFaAijbvSDF5YAtLHxEd4" },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Around You" },
   icons: {
     icon: "/app-icon-512.png",
