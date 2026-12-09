@@ -12,18 +12,24 @@ import {
 interface ProfileQRCodeProps {
   profileName: string;
   profileCode: string;
-  entityType: "accommodation" | "restaurant" | "service" | "attraction";
+  entityType: "accommodation" | "restaurant" | "service" | "attraction" | "estate_agency" | "estate_agent";
 }
 
 export default function ProfileQRCode({ profileName, profileCode, entityType }: ProfileQRCodeProps) {
   const loginUrl =
     entityType === "accommodation"
       ? `https://aroundyou.co.za/?code=${encodeURIComponent(profileCode)}`
+      : entityType === "estate_agency"
+      ? `https://aroundyou.co.za/estate/agency/${encodeURIComponent(profileCode)}`
+      : entityType === "estate_agent"
+      ? `https://aroundyou.co.za/estate/agent/${encodeURIComponent(profileCode)}`
       : `https://aroundyou.co.za/view?code=${encodeURIComponent(profileCode)}`;
 
   const description =
     entityType === "accommodation"
       ? "Scan this QR Code, open the link, click “Sign In” to automatically see all that the Guesthouse has to offer. You will also be able to view Restaurants/Takeaways, Business/Services and Attractions/Activities in and ‘Around You’ up to 150 kilometers."
+      : entityType === "estate_agency" || entityType === "estate_agent"
+      ? "Scan this QR Code to open this page on Around You and browse the latest property listings — no sign-in needed, any time."
       : "Scan this QR Code to see everything this business has to offer — no sign-in needed, any time.";
 
   const card: QrCardOptions = {

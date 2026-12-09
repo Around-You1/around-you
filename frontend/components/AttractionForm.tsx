@@ -180,7 +180,10 @@ export default function AttractionForm({ attractionId, onClose, partnerEdit = fa
         contactNumber: data.contactNumber || "",
         attractionType: data.attractionType,
         imageUrl: data.imageUrl || "",
-        imageUrls: data.imageUrls || [],
+        // Fall back to the single main image when the gallery array is empty, so
+        // the editor shows an existing image (e.g. a listing moved between tabs)
+        // instead of reading as 0 images while the public card still displays it.
+        imageUrls: (data.imageUrls && data.imageUrls.length) ? data.imageUrls : (data.imageUrl ? [data.imageUrl] : []),
         discountOffered: data.discountOffered || "",
         discountCode: data.discountCode || "",
         localDiscountOffered: data.localDiscountOffered || "",

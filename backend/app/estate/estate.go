@@ -78,6 +78,12 @@ func CreateAgency(ctx context.Context, req *appdb.EstateAgency) (*appdb.EstateAg
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "agency name is required"}
 	}
+	// Access Code (profile_reference_code): the agency's public-page slug and the
+	// code encoded in its QR + sign-in codes email. Generate one here so pages
+	// created in the admin UI get it, just like CSV-imported pages do.
+	if strings.TrimSpace(req.ProfileReferenceCode) == "" {
+		req.ProfileReferenceCode = appdb.RandomCode(12)
+	}
 	if err := moderation.BlockError(
 		moderation.NamedField{Name: "name", Value: req.Name},
 		moderation.NamedField{Name: "description", Value: req.Description},
@@ -206,6 +212,12 @@ func CreateAgent(ctx context.Context, req *appdb.EstateAgent) (*appdb.EstateAgen
 	// Agents are now standalone, self-paying profiles: no agency link required.
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "agent name is required"}
+	}
+	// Access Code (profile_reference_code): the agent's public-page slug and the
+	// code encoded in its QR + sign-in codes email. Generate one here so pages
+	// created in the admin UI get it, just like CSV-imported pages do.
+	if strings.TrimSpace(req.ProfileReferenceCode) == "" {
+		req.ProfileReferenceCode = appdb.RandomCode(12)
 	}
 	if err := moderation.BlockError(
 		moderation.NamedField{Name: "name", Value: req.Name},

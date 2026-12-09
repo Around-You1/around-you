@@ -27,6 +27,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { getAuthenticatedBackend } from "../lib/backend";
 import EstateAgencyForm from "./EstateAgencyForm";
 import EstateAgentForm from "./EstateAgentForm";
+import EstateCodes from "./EstateCodes";
 
 interface Agency {
   id: number;
@@ -35,6 +36,7 @@ interface Agency {
   address?: string;
   imageUrl?: string;
   isActive: boolean;
+  profileReferenceCode?: string;
 }
 interface Agent {
   id: number;
@@ -43,6 +45,7 @@ interface Agent {
   agencyName?: string;
   province?: string;
   isActive: boolean;
+  profileReferenceCode?: string;
 }
 
 export default function EstateTab() {
@@ -222,7 +225,8 @@ export default function EstateTab() {
   }
 
   const agentRow = (a: Agent) => (
-    <div key={a.id} className="flex flex-col gap-2 rounded-md border border-border/60 p-2 sm:flex-row sm:items-center sm:justify-between">
+    <div key={a.id} className="rounded-md border border-border/60 p-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="truncate text-sm">{a.name}</p>
         <p className="truncate text-xs text-muted-foreground">{a.province || "—"}</p>
@@ -257,6 +261,8 @@ export default function EstateTab() {
         <Button variant="outline" size="sm" onClick={() => openEditAgent(a.id)}>Edit</Button>
         <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => removeAgent(a)}>Delete</Button>
       </div>
+      </div>
+      <EstateCodes entityType="estate_agent" id={a.id} name={a.name} profileReferenceCode={a.profileReferenceCode} />
     </div>
   );
 
@@ -327,6 +333,8 @@ export default function EstateTab() {
                     <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => removeAgency(a)}>Delete</Button>
                   </div>
                 </div>
+
+                <EstateCodes entityType="estate_agency" id={a.id} name={a.name} profileReferenceCode={a.profileReferenceCode} />
 
                 <div className="ml-2 space-y-2 border-l-2 border-[#AEECE4]/40 pl-3">
                   <div className="flex items-center justify-between">

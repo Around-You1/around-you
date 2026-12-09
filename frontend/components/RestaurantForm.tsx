@@ -247,7 +247,10 @@ export default function RestaurantForm({ restaurantId, onClose, partnerEdit = fa
         worksFromClientAddress: data.worksFromClientAddress ?? false,
         menuLink: data.menuLink || "",
         imageUrl: data.imageUrl || "",
-        imageUrls: data.imageUrls || [],
+        // Fall back to the single main image when the gallery array is empty, so
+        // the editor shows an existing image (e.g. a listing moved between tabs)
+        // instead of reading as 0 images while the public card still displays it.
+        imageUrls: (data.imageUrls && data.imageUrls.length) ? data.imageUrls : (data.imageUrl ? [data.imageUrl] : []),
         menuPdfUrls: data.menuPdfUrls || [],
         discountOffered: data.discountOffered || "",
         discountCode: data.discountCode || "",
