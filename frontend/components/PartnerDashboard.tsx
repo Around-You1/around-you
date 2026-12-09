@@ -20,6 +20,7 @@ import ServiceForm from "../components/ServiceForm";
 import PublicProfileView from "../components/PublicProfileView";
 import AttractionForm from "../components/AttractionForm";
 import AccommodationForm from "../components/AccommodationForm";
+import EstatePartnerPortal from "../components/EstatePartnerPortal";
 import SuggestionsBanner from "../components/SuggestionsBanner";
 import SuggestionsManager from "../components/SuggestionsManager";
 import { Input } from "@/components/ui/input";
@@ -639,7 +640,7 @@ export default function PartnerDashboard() {
     if (tutorial) tutorial.play("VO8");
   }, [tutorial]);
   const [entity, setEntity] = useState<EntityData | null>(null);
-  const [entityType, setEntityType] = useState<"restaurant" | "service" | "retail" | "nonprofit" | "attraction" | "accommodation" | null>(null);
+  const [entityType, setEntityType] = useState<"restaurant" | "service" | "retail" | "nonprofit" | "attraction" | "accommodation" | "estate_agency" | "estate_agent" | null>(null);
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<any[]>([]);
   const [views, setViews] = useState<{ thisMonth: number; allTime: number } | null>(null);
@@ -714,23 +715,29 @@ export default function PartnerDashboard() {
       } else if (user.entityType === "attraction") {
         const attractions = await backend.attraction.list({});
         data = attractions.attractions.find((a: AttractionData) => a.id === user.entityId)!;
+      } else if (user.entityType === "estate_agency" || user.entityType === "estate_agent") {
+        const res: any = await backend.estate.ownerProfile();
+        data = user.entityType === "estate_agency" ? res.agency : res.agent;
       } else {
         // accommodation signed in via the Business/Service Partner panel
         data = await backend.accommodation.get({ id: user.entityId });
       }
 
       if (data || !opts?.silent) setEntity(data);
-      try {
-        const bk = await backend.booking.forPartner({ entityType: user.entityType, entityId: user.entityId });
-        setBookings((bk as { bookings?: any[] }).bookings || []);
-      } catch (bkErr) {
-        console.error("Failed to load bookings:", bkErr);
-      }
-      try {
-        const v = await backend.analytics.listingViews({ entityType: user.entityType, entityId: user.entityId });
-        setViews(v as { thisMonth: number; allTime: number });
-      } catch (vErr) {
-        console.error("Failed to load views:", vErr);
+      const isEstate = user.entityType === "estate_agency" || user.entityType === "estate_agent";
+      if (!isEstate) {
+        try {
+          const bk = await backend.booking.forPartner({ entityType: user.entityType, entityId: user.entityId });
+          setBookings((bk as { bookings?: any[] }).bookings || []);
+        } catch (bkErr) {
+          console.error("Failed to load bookings:", bkErr);
+        }
+        try {
+          const v = await backend.analytics.listingViews({ entityType: user.entityType, entityId: user.entityId });
+          setViews(v as { thisMonth: number; allTime: number });
+        } catch (vErr) {
+          console.error("Failed to load views:", vErr);
+        }
       }
     } catch (error) {
       console.error("Failed to load entity details:", error);
@@ -850,6 +857,17 @@ export default function PartnerDashboard() {
   // Accommodation owners manage their profile here (signed in via the Partner
   // panel). A focused view: edit the profile and manage suggestions, both gated
   // by the Edit Code — the guest page no longer shows any edit controls.
+  if (entityType === "estate_agency" || entityType === "estate_agent") {
+    return (
+      <EstatePartnerPortal
+        entityType={entityType}
+        entity={entity as any}
+        onLogout={handleLogout}
+        onSaved={() => loadEntityDetails()}
+      />
+    );
+  }
+
   if (entityType === "accommodation") {
     const acc = entity as any;
     return (

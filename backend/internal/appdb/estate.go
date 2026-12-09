@@ -35,6 +35,10 @@ type EstateAgency struct {
 	OfficialRepName        string `json:"officialRepName,omitempty"`
 	CompanyRegNumber       string `json:"companyRegNumber,omitempty"`
 	CompanyVatNumber       string `json:"companyVatNumber,omitempty"`
+
+	// EditCode is transient — supplied by an owner self-edit (Access Code sign-in
+	// + Edit Code) to authorise a write. Never read from or written to the DB.
+	EditCode string `json:"editCode,omitempty"`
 }
 
 // StripSensitive removes internal/Official-Use fields from a guest-reachable copy.
@@ -83,6 +87,10 @@ type EstateAgent struct {
 	OfficialRepName        string `json:"officialRepName,omitempty"`
 	CompanyRegNumber       string `json:"companyRegNumber,omitempty"`
 	CompanyVatNumber       string `json:"companyVatNumber,omitempty"`
+
+	// EditCode is transient — supplied by an owner self-edit (Access Code sign-in
+	// + Edit Code) to authorise a write. Never read from or written to the DB.
+	EditCode string `json:"editCode,omitempty"`
 }
 
 func (a *EstateAgent) StripSensitive() {

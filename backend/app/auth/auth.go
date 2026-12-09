@@ -285,6 +285,32 @@ func findByAccessCode(ctx context.Context, code string) (*appdb.User, error) {
 		return nil, err
 	}
 
+	// Estate agencies / agents sign in with their profile_reference_code too, so
+	// the owner reaches their Partner portal (editing gated by the Edit Code).
+	var eagID int64
+	var eagName string
+	err = appdb.SQLDB.QueryRowContext(ctx,
+		`SELECT id, name FROM estate_agencies WHERE upper(profile_reference_code) = upper($1)`, code,
+	).Scan(&eagID, &eagName)
+	if err == nil {
+		return &appdb.User{Email: "partner@" + eagName, Role: "Partner", ProfileType: "estate_agency", EntityType: "estate_agency", EntityID: eagID}, nil
+	}
+	if !isNoRows(err) {
+		return nil, err
+	}
+
+	var eatID int64
+	var eatName string
+	err = appdb.SQLDB.QueryRowContext(ctx,
+		`SELECT id, name FROM estate_agents WHERE upper(profile_reference_code) = upper($1)`, code,
+	).Scan(&eatID, &eatName)
+	if err == nil {
+		return &appdb.User{Email: "partner@" + eatName, Role: "Partner", ProfileType: "estate_agent", EntityType: "estate_agent", EntityID: eatID}, nil
+	}
+	if !isNoRows(err) {
+		return nil, err
+	}
+
 	return nil, nil
 }
 

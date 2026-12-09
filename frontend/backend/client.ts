@@ -432,6 +432,10 @@ export const backend = {
     updateAgent: (req: any) => request("PUT", "/estate/agent", { body: req }),
     listAgents: (req: { agencyId: number }) => request("GET", "/estate/agents", { query: req }),
     listAllAgents: () => request("GET", "/estate/agents/all"),
+    // Owner self-service (Partner portal: Access-Code sign-in + Edit-Code writes)
+    ownerProfile: () => request("GET", "/estate/owner/profile"),
+    ownerUpdateAgency: (req: any) => request("PUT", "/estate/owner/agency", { body: req }),
+    ownerUpdateAgent: (req: any) => request("PUT", "/estate/owner/agent", { body: req }),
     setAgentActive: (req: { id: number; active: boolean }) =>
       request("POST", "/estate/agent/active", { body: req }),
     deleteAgent: (req: { id: number }) => request("DELETE", "/estate/agent", { body: req }),

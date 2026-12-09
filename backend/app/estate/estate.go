@@ -601,3 +601,130 @@ func mapNotFound(err error) error {
 	}
 	return err
 }
+
+// ================= Owner self-service (Partner portal) =================
+// An estate agency/agent signs in with its Access Code (profile_reference_code)
+// and lands on the Partner portal as Role "Partner", EntityType estate_agency/
+// estate_agent. These endpoints let that owner load and edit THEIR OWN page,
+// authorised by the session (the token's entity) plus the Edit Code as a second
+// factor on writes. Admin-only fields (billing/Official-Use, active state, the
+// codes) are preserved from the stored record and can never be changed here.
+
+type OwnerProfileResponse struct {
+	EntityType string              `json:"entityType"`
+	Agency     *appdb.EstateAgency `json:"agency,omitempty"`
+	Agent      *appdb.EstateAgent  `json:"agent,omitempty"`
+}
+
+func ownerEntity(ctx context.Context) (string, int64) {
+	d := auth.FromContext(ctx)
+	if d == nil || d.User == nil {
+		return "", 0
+	}
+	return d.User.EntityType, d.User.EntityID
+}
+
+//encore:api auth method=GET path=/estate/owner/profile
+func OwnerProfile(ctx context.Context) (*OwnerProfileResponse, error) {
+	et, id := ownerEntity(ctx)
+	switch et {
+	case "estate_agency":
+		a, err := agencies.Get(ctx, id)
+		if err != nil {
+			return nil, mapNotFound(err)
+		}
+		return &OwnerProfileResponse{EntityType: et, Agency: a}, nil
+	case "estate_agent":
+		a, err := agents.Get(ctx, id)
+		if err != nil {
+			return nil, mapNotFound(err)
+		}
+		return &OwnerProfileResponse{EntityType: et, Agent: a}, nil
+	}
+	return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not an estate owner session"}
+}
+
+//encore:api auth method=PUT path=/estate/owner/agency
+func OwnerUpdateAgency(ctx context.Context, req *appdb.EstateAgency) (*appdb.EstateAgency, error) {
+	et, id := ownerEntity(ctx)
+	if et != "estate_agency" || id == 0 || id != req.ID {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	stored, err := agencies.GetEditCode(ctx, id)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	if strings.TrimSpace(req.EditCode) == "" || !strings.EqualFold(strings.TrimSpace(req.EditCode), strings.TrimSpace(stored)) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "invalid edit code"}
+	}
+	existing, err := agencies.Get(ctx, id)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	req.IsActive = existing.IsActive
+	req.ProfileReferenceCode = existing.ProfileReferenceCode
+	req.CreateAgentPages = existing.CreateAgentPages
+	req.IsDuplicate = existing.IsDuplicate
+	req.DuplicateReason = existing.DuplicateReason
+	req.OfficialHoldingCompany = existing.OfficialHoldingCompany
+	req.OfficialContactName = existing.OfficialContactName
+	req.OfficialContactNumber = existing.OfficialContactNumber
+	req.OfficialEmail = existing.OfficialEmail
+	req.OfficialRepCode = existing.OfficialRepCode
+	req.OfficialRepName = existing.OfficialRepName
+	req.CompanyRegNumber = existing.CompanyRegNumber
+	req.CompanyVatNumber = existing.CompanyVatNumber
+	if err := moderation.BlockError(
+		moderation.NamedField{Name: "name", Value: req.Name},
+		moderation.NamedField{Name: "description", Value: req.Description},
+	); err != nil {
+		return nil, err
+	}
+	updated, err := agencies.Update(ctx, req.ID, req)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	return updated, nil
+}
+
+//encore:api auth method=PUT path=/estate/owner/agent
+func OwnerUpdateAgent(ctx context.Context, req *appdb.EstateAgent) (*appdb.EstateAgent, error) {
+	et, id := ownerEntity(ctx)
+	if et != "estate_agent" || id == 0 || id != req.ID {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	stored, err := agents.GetEditCode(ctx, id)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	if strings.TrimSpace(req.EditCode) == "" || !strings.EqualFold(strings.TrimSpace(req.EditCode), strings.TrimSpace(stored)) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "invalid edit code"}
+	}
+	existing, err := agents.Get(ctx, id)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	req.IsActive = existing.IsActive
+	req.ProfileReferenceCode = existing.ProfileReferenceCode
+	req.AgencyID = existing.AgencyID
+	req.OfficialHoldingCompany = existing.OfficialHoldingCompany
+	req.OfficialContactName = existing.OfficialContactName
+	req.OfficialContactNumber = existing.OfficialContactNumber
+	req.OfficialEmail = existing.OfficialEmail
+	req.OfficialRepCode = existing.OfficialRepCode
+	req.OfficialRepName = existing.OfficialRepName
+	req.CompanyRegNumber = existing.CompanyRegNumber
+	req.CompanyVatNumber = existing.CompanyVatNumber
+	if err := moderation.BlockError(
+		moderation.NamedField{Name: "name", Value: req.Name},
+		moderation.NamedField{Name: "bio", Value: req.Bio},
+	); err != nil {
+		return nil, err
+	}
+	updated, err := agents.Update(ctx, req.ID, req)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	return updated, nil
+}
+
