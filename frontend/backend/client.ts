@@ -436,6 +436,10 @@ export const backend = {
     ownerProfile: () => request("GET", "/estate/owner/profile"),
     ownerUpdateAgency: (req: any) => request("PUT", "/estate/owner/agency", { body: req }),
     ownerUpdateAgent: (req: any) => request("PUT", "/estate/owner/agent", { body: req }),
+    ownerListProperties: () => request("GET", "/estate/owner/properties"),
+    ownerCreateProperty: (req: any) => request("POST", "/estate/owner/property", { body: req }),
+    ownerUpdateProperty: (req: any) => request("PUT", "/estate/owner/property", { body: req }),
+    ownerDeleteProperty: (req: { id: number; editCode: string }) => request("DELETE", "/estate/owner/property", { body: req }),
     setAgentActive: (req: { id: number; active: boolean }) =>
       request("POST", "/estate/agent/active", { body: req }),
     deleteAgent: (req: { id: number }) => request("DELETE", "/estate/agent", { body: req }),

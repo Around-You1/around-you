@@ -138,4 +138,8 @@ type EstateProperty struct {
 	ShowHouseNumber int    `json:"showHouseNumber,omitempty"` // 1-10 slot when ShowHouse
 	ListingURL      string `json:"listingUrl,omitempty"`      // linkable URL for the listing
 	VideoURL        string `json:"videoUrl,omitempty"`        // YouTube/Vimeo link, embedded on the listing
+
+	// EditCode is transient — supplied by an owner self-edit to authorise a
+	// property write. Never read from or written to the DB.
+	EditCode string `json:"editCode,omitempty"`
 }

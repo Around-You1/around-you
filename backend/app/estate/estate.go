@@ -728,3 +728,159 @@ func OwnerUpdateAgent(ctx context.Context, req *appdb.EstateAgent) (*appdb.Estat
 	return updated, nil
 }
 
+// ---- Owner property listings (Partner portal) ----
+
+func ownerEditCodeOK(ctx context.Context, et string, id int64, editCode string) bool {
+	code := strings.TrimSpace(editCode)
+	if code == "" {
+		return false
+	}
+	var stored string
+	var err error
+	switch et {
+	case "estate_agency":
+		stored, err = agencies.GetEditCode(ctx, id)
+	case "estate_agent":
+		stored, err = agents.GetEditCode(ctx, id)
+	default:
+		return false
+	}
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(code, strings.TrimSpace(stored))
+}
+
+func ownerOwnsProperty(et string, id int64, p *appdb.EstateProperty) bool {
+	switch et {
+	case "estate_agency":
+		return p.AgencyID == id
+	case "estate_agent":
+		return p.AgentID != nil && *p.AgentID == id
+	}
+	return false
+}
+
+//encore:api auth method=GET path=/estate/owner/properties
+func OwnerListProperties(ctx context.Context) (*PropertiesResponse, error) {
+	et, id := ownerEntity(ctx)
+	switch et {
+	case "estate_agency":
+		list, err := properties.ListByAgency(ctx, id, false)
+		if err != nil {
+			return nil, err
+		}
+		return &PropertiesResponse{Properties: list}, nil
+	case "estate_agent":
+		list, err := properties.ListByAgent(ctx, id, false)
+		if err != nil {
+			return nil, err
+		}
+		return &PropertiesResponse{Properties: list}, nil
+	}
+	return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not an estate owner session"}
+}
+
+//encore:api auth method=POST path=/estate/owner/property
+func OwnerCreateProperty(ctx context.Context, req *appdb.EstateProperty) (*appdb.EstateProperty, error) {
+	et, id := ownerEntity(ctx)
+	if et == "" || id == 0 {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	if !ownerEditCodeOK(ctx, et, id, req.EditCode) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "invalid edit code"}
+	}
+	switch et {
+	case "estate_agency":
+		req.AgencyID = id
+		req.AgentID = nil
+	case "estate_agent":
+		ag, err := agents.Get(ctx, id)
+		if err != nil {
+			return nil, mapNotFound(err)
+		}
+		aid := id
+		req.AgentID = &aid
+		req.AgencyID = ag.AgencyID
+	}
+	if strings.TrimSpace(req.Title) == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "property title is required"}
+	}
+	if err := moderation.BlockError(
+		moderation.NamedField{Name: "title", Value: req.Title},
+		moderation.NamedField{Name: "description", Value: req.Description},
+	); err != nil {
+		return nil, err
+	}
+	created, err := properties.Create(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	moderation.ScanAndFlag(ctx, "partner_profile", "estate_property", created.ID, created.Title, auth.ActorLabel(ctx),
+		moderation.NamedField{Name: "title", Value: created.Title},
+		moderation.NamedField{Name: "description", Value: created.Description},
+	)
+	return created, nil
+}
+
+//encore:api auth method=PUT path=/estate/owner/property
+func OwnerUpdateProperty(ctx context.Context, req *appdb.EstateProperty) (*appdb.EstateProperty, error) {
+	et, id := ownerEntity(ctx)
+	if et == "" || id == 0 {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	if !ownerEditCodeOK(ctx, et, id, req.EditCode) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "invalid edit code"}
+	}
+	existing, err := properties.Get(ctx, req.ID)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	if !ownerOwnsProperty(et, id, existing) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	req.AgencyID = existing.AgencyID
+	req.AgentID = existing.AgentID
+	if strings.TrimSpace(req.Title) == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "property title is required"}
+	}
+	if err := moderation.BlockError(
+		moderation.NamedField{Name: "title", Value: req.Title},
+		moderation.NamedField{Name: "description", Value: req.Description},
+	); err != nil {
+		return nil, err
+	}
+	updated, err := properties.Update(ctx, req.ID, req)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	return updated, nil
+}
+
+type ownerPropDeleteReq struct {
+	ID       int64  `json:"id"`
+	EditCode string `json:"editCode"`
+}
+
+//encore:api auth method=DELETE path=/estate/owner/property
+func OwnerDeleteProperty(ctx context.Context, req *ownerPropDeleteReq) (*okResp, error) {
+	et, id := ownerEntity(ctx)
+	if et == "" || id == 0 {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	if !ownerEditCodeOK(ctx, et, id, req.EditCode) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "invalid edit code"}
+	}
+	existing, err := properties.Get(ctx, req.ID)
+	if err != nil {
+		return nil, mapNotFound(err)
+	}
+	if !ownerOwnsProperty(et, id, existing) {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "not allowed"}
+	}
+	if err := properties.Delete(ctx, req.ID); err != nil {
+		return nil, mapNotFound(err)
+	}
+	return &okResp{OK: true}, nil
+}
+
