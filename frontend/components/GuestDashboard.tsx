@@ -39,6 +39,7 @@ import AccommodationForm from "../components/AccommodationForm";
 import SuggestionsBanner from "../components/SuggestionsBanner";
 import EmergencyButton from "../components/EmergencyButton";
 import { clearUnreadAlert } from "@/lib/alertFlag";
+import HelpAssistant from "../components/HelpAssistant";
 import SuggestionsManager from "../components/SuggestionsManager";
 
 const FALLBACK = "The company has opted not to make this information visible.";
@@ -1587,6 +1588,7 @@ export default function GuestDashboard() {
         )}
 
         <div className="space-y-3">
+          <HelpAssistant isLocal={isLocalMode} />
           {BOOKINGS_ANY_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
           <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyStamps(true)}>My Stamp Cards</Button>
           {!pushOn && pushCtx && pushCtx.needsInstall && (

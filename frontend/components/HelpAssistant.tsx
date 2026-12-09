@@ -1,0 +1,226 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { HelpCircle, ChevronDown, Search } from "lucide-react";
+
+type Audience = "local" | "guest";
+interface HelpItem { q: string; a: string; audience?: Audience }
+interface HelpSection { title: string; items: HelpItem[] }
+
+// Scripted, no-AI help content. Answers reference the app's real labels so they
+// stay accurate. Items with an `audience` show only for Locals or only for
+// Holiday Guests; the rest show for both.
+const SECTIONS: HelpSection[] = [
+  {
+    title: "Finding places near you",
+    items: [
+      {
+        q: "How do I find restaurants, shops or things to do near me?",
+        a: "Tap the green category tabs — Restaurants/Takeaways, Business/Services, Attractions/Activities, Retail/Shops, Markets/Events and more. Each one lists places around you. Tap More info on any card to see photos, full details and contact options.",
+      },
+      {
+        q: "What do the different tabs mean?",
+        a: "Each tab is a category: food (Restaurants/Takeaways), businesses and services, attractions and activities, shops (Retail/Shops), Real Estate, Markets/Events, and NPO/PBO charities. Tap a tab to browse that category.",
+      },
+      {
+        q: "How do I change how far out I am looking?",
+        a: "Use the distance slider near the top to widen or narrow the area you are searching, up to 150 km around you.",
+      },
+    ],
+  },
+  {
+    title: "Searching",
+    items: [
+      {
+        q: "How do I search for something specific?",
+        a: "Type in the Search bar at the top. You can search by name, cuisine, category or description — for example a dish or product like crayfish, Eisbein, laundry or pizza will bring up places that offer it, even if it is not in their name.",
+      },
+      {
+        q: "Can I sort the results?",
+        a: "Yes — use the Sort option near the search bar to order places, for example alphabetically.",
+      },
+    ],
+  },
+  {
+    title: "Bookings and pre-orders",
+    items: [
+      {
+        q: "How do I book or pre-order?",
+        a: "Open a place with More info. If it offers bookings or pre-orders you will see the option inside. To see what you have already booked, tap Bookings / Pre-Orders I have made.",
+      },
+    ],
+  },
+  {
+    title: "Stamp cards and deals",
+    items: [
+      {
+        q: "What is a stamp card?",
+        a: "Some places reward repeat visits with a digital stamp card. Tap My Stamp Cards to see yours and track your progress toward a reward.",
+      },
+      {
+        q: "Where do I find deals?",
+        a: "Look for discount tags on the listing cards, and turn on Alerts so you are first to hear about new deals and lucky-draw wins.",
+      },
+    ],
+  },
+  {
+    title: "Messages and Alerts",
+    items: [
+      {
+        q: "What is Messages and Alerts?",
+        a: "It is your inbox for news, new deals, markets and lucky-draw wins from around you. Tap Messages & Alerts to read them. When something new arrives, the button blinks until you have read it.",
+      },
+      {
+        q: "How do I turn on alerts?",
+        a: "Look for the Turn on alerts prompt on your home screen. On an iPhone you first add Around You to your Home Screen (tap the Share button, then Add to Home Screen), then open it from there and tap Turn on alerts.",
+      },
+    ],
+  },
+  {
+    title: "Emergency",
+    items: [
+      {
+        q: "Where are the emergency numbers?",
+        a: "Tap the red Emergency Numbers button at the top of your screen. It works even with no signal, and you can save your own numbers there too.",
+      },
+    ],
+  },
+  {
+    title: "Directions and reviews",
+    items: [
+      {
+        q: "How do I get directions to a place?",
+        a: "Open the place with More info and open the Directions section to get a map link straight to it.",
+      },
+      {
+        q: "How do I rate a place?",
+        a: "Open a place and tap the stars to leave a rating for others to see.",
+      },
+    ],
+  },
+  {
+    title: "Property",
+    items: [
+      {
+        q: "Can I browse property for sale or to rent?",
+        a: "Yes — tap the Real Estate tab to see estate agencies, agents and their property listings in the area.",
+      },
+    ],
+  },
+  {
+    title: "Your stay",
+    items: [
+      {
+        q: "How do I see my accommodation details?",
+        a: "You signed in with your accommodation Access Code, so your home screen shows your stay. Scroll your accommodation card for Wi-Fi, check-in and check-out, house rules, amenities and directions.",
+        audience: "guest",
+      },
+    ],
+  },
+  {
+    title: "Add Around You to your phone",
+    items: [
+      {
+        q: "How do I install the app?",
+        a: "Use the install option on your home screen. On an iPhone, tap the Share button in Safari, then Add to Home Screen. Installing lets you open Around You like a normal app and see the alert badge on the icon.",
+      },
+      {
+        q: "What is the difference between Local and Holiday Guest?",
+        a: "Locals are residents exploring their own area. Holiday Guests are visitors, usually staying at an accommodation. Both can browse everything around them; Guests also get their accommodation details.",
+      },
+    ],
+  },
+];
+
+export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const audience: Audience = isLocal ? "local" : "guest";
+
+  const sections = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return SECTIONS.map((s) => ({
+      title: s.title,
+      items: s.items.filter(
+        (it) => (!it.audience || it.audience === audience) && (!q || (it.q + " " + it.a).toLowerCase().includes(q)),
+      ),
+    })).filter((s) => s.items.length > 0);
+  }, [query, audience]);
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        className="w-full gap-2 border-brand font-semibold text-brand hover:bg-brand/10"
+        onClick={() => setOpen(true)}
+      >
+        <HelpCircle className="h-4 w-4" /> How can I help?
+      </Button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setOpen(false)}>
+          <div
+            className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg bg-background shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b p-4">
+              <h3 className="flex items-center gap-2 text-base font-bold">
+                <HelpCircle className="h-5 w-5 text-brand" /> How can I help?
+              </h3>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setOpen(false)} aria-label="Close">✕</Button>
+            </div>
+
+            <div className="border-b p-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search help, e.g. alerts, bookings, directions"
+                  className="pl-9"
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Tap a question to see the answer.</p>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3">
+              {sections.length === 0 ? (
+                <p className="p-4 text-center text-sm text-muted-foreground">
+                  No help topics match that. Try another word, or use the Emergency Numbers button for urgent help.
+                </p>
+              ) : (
+                sections.map((s) => (
+                  <div key={s.title} className="mb-4">
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.title}</p>
+                    <div className="space-y-1">
+                      {s.items.map((it) => {
+                        const isOpen = expanded === it.q;
+                        return (
+                          <div key={it.q} className="rounded-md border border-border/60">
+                            <button
+                              type="button"
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium"
+                              onClick={() => setExpanded(isOpen ? null : it.q)}
+                            >
+                              <span>{it.q}</span>
+                              <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                            </button>
+                            {isOpen && <p className="px-3 pb-3 text-sm text-muted-foreground">{it.a}</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
