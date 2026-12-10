@@ -1175,13 +1175,37 @@ export default function GuestDashboard() {
   // both Local and Guest modes. Blinks while there is an unread (latest) message;
   // the blink stops once the inbox is opened and the newest message is seen.
   const messagesAlertsButton = (
-    <Button
-      variant={hasUnreadNotif ? "default" : "outline"}
-      className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold animate-ay-blink" : "w-full border-brand text-red-600 hover:bg-brand/10"}
-      onClick={() => setShowNotifs(true)}
-    >
-      {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
-    </Button>
+    <div className="space-y-2">
+      <Button
+        variant={hasUnreadNotif ? "default" : "outline"}
+        className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold animate-ay-blink" : "w-full border-brand text-red-600 hover:bg-brand/10"}
+        onClick={() => setShowNotifs(true)}
+      >
+        {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
+      </Button>
+
+      {/* Attached "turn on alerts" prompt — shows only while phone alerts are OFF,
+          and disappears the moment the user turns them on (pushOn becomes true). */}
+      {!pushOn && pushCtx && (
+        pushCtx.needsInstall ? (
+          <div className="rounded-lg border-2 border-red-500 bg-red-50 p-3 space-y-1">
+            <p className="font-semibold text-red-700">🔔 Turn on Alerts so you never miss deals &amp; lucky-draw wins</p>
+            <ol className="list-decimal space-y-0.5 pl-5 text-sm text-red-700/90">
+              <li>Tap the <strong>Share</strong> button (<span aria-hidden="true">⬆️</span>) at the bottom of Safari.</li>
+              <li>Choose <strong>Add to Home Screen</strong>.</li>
+              <li>Open <strong>Around You</strong> from your Home Screen, then tap <strong>Turn on Alerts</strong>.</li>
+            </ol>
+          </div>
+        ) : pushCtx.supported ? (
+          <Button
+            className="w-full animate-pulse bg-red-600 font-semibold text-white hover:bg-red-700"
+            onClick={turnOnAlerts}
+          >
+            🔔 Turn on Alerts
+          </Button>
+        ) : null
+      )}
+    </div>
   );
 
   return (
@@ -1592,29 +1616,6 @@ export default function GuestDashboard() {
         <div className="space-y-3">
           {BOOKINGS_ANY_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
           <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyStamps(true)}>My Stamp Cards</Button>
-          {!pushOn && pushCtx && pushCtx.needsInstall && (
-            <div className="rounded-xl border-2 border-brand bg-brand/5 p-4 space-y-2">
-              <p className="font-semibold text-foreground">🔔 Get deals &amp; lucky-draw alerts on your iPhone</p>
-              <p className="text-sm text-muted-foreground">Be first to grab new deals, lucky-draw wins, see markets and Alerts — no spam, no tracking. On iPhone, add Around You to your Home Screen first:</p>
-              <ol className="text-sm text-muted-foreground list-decimal pl-5 space-y-1">
-                <li>Tap the <strong>Share</strong> button (the <span aria-hidden="true">⬆️</span> square-with-an-arrow) at the bottom of Safari.</li>
-                <li>Scroll down and choose <strong>Add to Home Screen</strong>.</li>
-                <li>Open <strong>Around You</strong> from your Home Screen, then tap <strong>Turn on alerts</strong>.</li>
-              </ol>
-            </div>
-          )}
-          {!pushOn && pushCtx && !pushCtx.needsInstall && pushCtx.supported && (
-            <div className="rounded-xl border-2 border-brand bg-brand/5 p-4 space-y-2">
-              <p className="font-semibold text-foreground">🔔 Turn on alerts</p>
-              <p className="text-sm text-muted-foreground">Be first to grab new deals, lucky-draw wins, see markets and Alerts — no spam, no tracking.</p>
-              <Button
-                className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold"
-                onClick={turnOnAlerts}
-              >
-                Turn on alerts
-              </Button>
-            </div>
-          )}
 
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); fireEvent("category_view", { entityType: v }); setTimeout(() => signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} className="w-full space-y-2">
             <TabsList className="flex flex-col w-full gap-2 bg-transparent p-0" style={{ height: "auto" }}>
