@@ -23,6 +23,34 @@ const LoginPage = dynamic(() => import("@/components/LoginPage"), {
   loading: () => null,
 });
 
+// Returns the signed-in role ("local"/"guest") when THIS is an installed-app
+// launch (standalone display mode, or the ?pwa=1 start_url) by a signed-in
+// Local/Guest — otherwise null (a normal browser visit, or signed out). Runs
+// synchronously so the loader never flashes before the alert shortcut decides.
+function iconLaunchRole(): "local" | "guest" | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const p = new URLSearchParams(window.location.search);
+    const hash = window.location.hash || "";
+    if (
+      p.get("code") || p.get("accessCode") || p.get("role") || p.get("panel") ||
+      hash.includes("access_token") || hash.includes("type=")
+    ) return null;
+    const standalone =
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true ||
+      p.get("pwa") === "1";
+    if (!standalone) return null;
+    const token = localStorage.getItem("token");
+    let user: { role?: string } | null = null;
+    try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { user = null; }
+    if (!token || !user || !user.role) return null;
+    return user.role === "LocalGuest" ? "local" : user.role === "Guest" ? "guest" : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Page() {
   const router = useRouter();
   const [checking, setChecking] = useState(true);
@@ -39,58 +67,38 @@ export default function Page() {
   // of the landing flow waits until the user taps Start or Skip.
   const [introDone, setIntroDone] = useState(SKIP_INTRO);
   const tutorial = useTutorial();
-  const [bypassing, setBypassing] = useState(false);
+  const [bypassing, setBypassing] = useState<boolean>(() => iconLaunchRole() !== null);
 
-  // Alert/Market shortcut for the INSTALLED app. When the app is opened from its
-  // home-screen icon (standalone display mode) by a signed-in Local/Guest AND the
-  // server still has an unread alert for them, skip the landing + role-select and
-  // land on the dashboard with the Messages & Alerts button flickering. A plain
-  // browser visit is never standalone, so it always sees the normal landing.
-  // If there is NO unread alert (already seen, or its end date/time has passed),
-  // any stale app-icon badge is cleared here too.
+  // Alert/Market shortcut for the INSTALLED app (see iconLaunchRole). When opened
+  // from the home-screen icon by a signed-in Local/Guest who has an unread alert,
+  // skip the landing + role-select and land on the dashboard with the Messages &
+  // Alerts button flickering. A plain browser visit is never standalone, so it
+  // always sees the normal landing. If there is NO unread alert (seen already, or
+  // past its end time), any stale app-icon badge is cleared here too.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const p = new URLSearchParams(window.location.search);
-    const hash = window.location.hash || "";
-    if (
-      p.get("code") || p.get("accessCode") || p.get("role") || p.get("panel") ||
-      hash.includes("access_token") || hash.includes("type=")
-    ) return;
-
-    const standalone =
-      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-      (navigator as unknown as { standalone?: boolean }).standalone === true ||
-      p.get("pwa") === "1";
-    if (!standalone) return; // not the installed app -> normal landing, no badge to manage
-
-    const token = localStorage.getItem("token");
-    let user: { role?: string; postalCode?: string } | null = null;
-    try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { user = null; }
-    if (!token || !user || !user.role) return; // not signed in -> normal landing
-    const role = user.role === "LocalGuest" ? "local" : user.role === "Guest" ? "guest" : "";
-    if (!role) return;
-    const u = user;
-
+    const role = iconLaunchRole();
+    if (!role) { setBypassing(false); return; } // normal browser visit / signed out
     let cancelled = false;
     setBypassing(true);
     (async () => {
-      // Authoritative: the newest alert the server still shows (expired ones are
-      // already dropped) vs the last one this device has seen.
+      // "Unread" = the newest live alert the server shows is newer than the last
+      // one seen on this device, OR the badge flag the service worker set when a
+      // push arrived and has not been cleared. Either one means there is an alert
+      // to see, which mirrors the icon badge.
       let unread = false;
       try {
-        const res = (await getAuthenticatedBackend().notifications.recent({ postalCode: String(u.postalCode || "") })) as { notifications?: { id: number }[] };
+        let postal = "";
+        try { postal = String((JSON.parse(localStorage.getItem("user") || "{}") || {}).postalCode || ""); } catch { postal = ""; }
+        const res = (await getAuthenticatedBackend().notifications.recent({ postalCode: postal })) as { notifications?: { id: number }[] };
         const items = res?.notifications || [];
         const maxId = items.length ? Math.max(...items.map((n) => Number(n.id) || 0)) : 0;
         let lastSeen = 0;
         try { lastSeen = parseInt(localStorage.getItem("aroundYouLastSeenNotif") || "0", 10) || 0; } catch { /* ignore */ }
-        unread = maxId > lastSeen;
-      } catch {
-        try { unread = await hasUnreadAlert(); } catch { unread = false; }
-      }
+        if (maxId > lastSeen) unread = true;
+      } catch { /* network issue — fall through to the badge flag */ }
+      if (!unread) { try { unread = await hasUnreadAlert(); } catch { unread = false; } }
       if (cancelled) return;
       if (!unread) {
-        // Nothing to see (seen already, or the alert's end time passed) — clear
-        // any lingering icon badge and show the normal landing.
         try { (navigator as unknown as { clearAppBadge?: () => void }).clearAppBadge?.(); } catch { /* ignore */ }
         clearUnreadAlert();
         setBypassing(false);
