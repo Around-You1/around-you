@@ -10,6 +10,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/lib/pq"
 
@@ -80,7 +81,10 @@ const marketsEventsColumns = `
 	COALESCE(is_nonprofit, false) as is_nonprofit,
 	COALESCE(npo_number, '') as npo_number,
 	COALESCE(pbo_number, '') as pbo_number,
-	COALESCE(brand_color, '') as brand_color
+	COALESCE(brand_color, '') as brand_color,
+	event_end_at, remind_at,
+	COALESCE(contact_organizer_name, '') as contact_organizer_name,
+	COALESCE(contact_organizer_number, '') as contact_organizer_number
 `
 
 type marketsEventsScanner interface {
@@ -89,6 +93,7 @@ type marketsEventsScanner interface {
 
 func scanMarketsEvents(row marketsEventsScanner) (*appdb.ServiceData, error) {
 	var s appdb.ServiceData
+	var eventEndAt, remindAt sql.NullTime
 	err := row.Scan(
 		&s.ID, &s.ServiceID, &s.Name, &s.Address, &s.Latitude, &s.Longitude, &s.Country, &s.Province, &s.Area, &s.PostalCode,
 		&s.ContactNumber, &s.Description,
@@ -124,9 +129,19 @@ func scanMarketsEvents(row marketsEventsScanner) (*appdb.ServiceData, error) {
 		&s.NpoNumber,
 		&s.PboNumber,
 		&s.BrandColor,
+		&eventEndAt, &remindAt,
+		&s.ContactOrganizerName, &s.ContactOrganizerNumber,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if eventEndAt.Valid {
+		t := eventEndAt.Time
+		s.EventEndAt = &t
+	}
+	if remindAt.Valid {
+		t := remindAt.Time
+		s.RemindAt = &t
 	}
 	return &s, nil
 }
@@ -151,7 +166,7 @@ func (s *MarketsEventsStore) List(ctx context.Context, sortBy, sortOrder string)
 
 func (s *MarketsEventsStore) ListByMunicipality(ctx context.Context, area string) ([]appdb.ServiceData, error) {
 	rows, err := appdb.SQLDB.QueryContext(ctx,
-		"SELECT "+marketsEventsColumns+" FROM markets_events WHERE is_active = true AND lower(area) = lower($1)", area)
+		"SELECT "+marketsEventsColumns+" FROM markets_events WHERE is_active = true AND (event_end_at IS NULL OR event_end_at > now()) AND lower(area) = lower($1)", area)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +185,7 @@ func (s *MarketsEventsStore) ListByMunicipality(ctx context.Context, area string
 func (s *MarketsEventsStore) ListNearby(ctx context.Context) ([]appdb.ServiceData, error) {
 	return marketsEventsNearbyCache.Get("all", func() ([]appdb.ServiceData, error) {
 	rows, err := appdb.SQLDB.QueryContext(ctx,
-		"SELECT "+marketsEventsColumns+" FROM markets_events WHERE is_active = true")
+		"SELECT "+marketsEventsColumns+" FROM markets_events WHERE is_active = true AND (event_end_at IS NULL OR event_end_at > now())")
 	if err != nil {
 		return nil, err
 	}
@@ -222,11 +237,13 @@ func (s *MarketsEventsStore) Create(ctx context.Context, in *appdb.ServiceData) 
 			is_nonprofit,
 			pre_order_items,
 			npo_number, pbo_number, brand_color,
-			payment_ikhokha, payment_gpay, payment_samsungpay, payment_sassa, payment_applepay
+			payment_ikhokha, payment_gpay, payment_samsungpay, payment_sassa, payment_applepay,
+			event_end_at, remind_at, contact_organizer_name, contact_organizer_number
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,
 			$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,
-			$51,$52,$53,$54,$55,$56,$57,$58,$59,$60,$61,$62,$63,$64,$65,$66,$67,$68,$69,$70
+			$51,$52,$53,$54,$55,$56,$57,$58,$59,$60,$61,$62,$63,$64,$65,$66,$67,$68,$69,$70,
+			$71,$72,$73,$74
 		)
 		RETURNING `+marketsEventsColumns,
 		in.Name, in.Address, in.Latitude, in.Longitude, in.Country, in.Province, in.Area, in.PostalCode,
@@ -253,6 +270,7 @@ func (s *MarketsEventsStore) Create(ctx context.Context, in *appdb.ServiceData) 
 		in.PreOrderItems,
 		in.NpoNumber, in.PboNumber, in.BrandColor,
 		in.PaymentIkhokha, in.PaymentGpay, in.PaymentSamsungpay, in.PaymentSassa, in.PaymentApplepay,
+		in.EventEndAt, in.RemindAt, in.ContactOrganizerName, in.ContactOrganizerNumber,
 	)
 	return scanMarketsEvents(row)
 }
@@ -334,6 +352,11 @@ type MarketsEventsPatch struct {
 	AccessLevel            *string
 	BookingItems           appdb.BookingItems
 	PreOrderItems          appdb.PreOrderItems
+
+	EventEndAt             *time.Time
+	RemindAt               *time.Time
+	ContactOrganizerName   *string
+	ContactOrganizerNumber *string
 }
 
 func (s *MarketsEventsStore) Update(ctx context.Context, id int64, patch MarketsEventsPatch) (*appdb.ServiceData, error) {
@@ -364,6 +387,18 @@ func (s *MarketsEventsStore) Update(ctx context.Context, id int64, patch Markets
 	}
 	if patch.BrandColor != nil {
 		sets = append(sets, "brand_color = "+arg(*patch.BrandColor))
+	}
+	if patch.EventEndAt != nil {
+		sets = append(sets, "event_end_at = "+arg(*patch.EventEndAt))
+	}
+	if patch.RemindAt != nil {
+		sets = append(sets, "remind_at = "+arg(*patch.RemindAt))
+	}
+	if patch.ContactOrganizerName != nil {
+		sets = append(sets, "contact_organizer_name = "+arg(*patch.ContactOrganizerName))
+	}
+	if patch.ContactOrganizerNumber != nil {
+		sets = append(sets, "contact_organizer_number = "+arg(*patch.ContactOrganizerNumber))
 	}
 	if patch.Latitude != nil {
 		sets = append(sets, "latitude = "+arg(*patch.Latitude))

@@ -82,6 +82,7 @@ export default function AdminDashboard() {
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
   const [pushExpires, setPushExpires] = useState("");
+  const [pushRemind, setPushRemind] = useState("");
   const [pushImages, setPushImages] = useState<string[]>([]);
   const [pushSending, setPushSending] = useState(false);
   const [pendingReps, setPendingReps] = useState(0);
@@ -254,6 +255,16 @@ export default function AdminDashboard() {
               className="w-full rounded border border-border bg-background px-3 py-2"
             />
           </div>
+
+          <div className="space-y-1">
+            <label className="block text-sm text-muted-foreground">Remind date &amp; time (optional) — everyone gets a second phone alert at this time (e.g. the day before). Leave blank for no reminder.</label>
+            <input
+              type="datetime-local"
+              value={pushRemind}
+              onChange={(e) => setPushRemind(e.target.value)}
+              className="w-full rounded border border-border bg-background px-3 py-2"
+            />
+          </div>
           <div className="space-y-1">
             <label className="block text-sm text-muted-foreground">Photos (optional — up to 3). They appear with the message in the in-app inbox.</label>
             {pushImages.length > 0 && (
@@ -308,9 +319,9 @@ export default function AdminDashboard() {
               onClick={async () => {
                 setPushSending(true);
                 try {
-                  const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim(), body: pushBody.trim(), audience: "local", expiresAt: pushExpires ? new Date(pushExpires).toISOString() : undefined, images: pushImages });
+                  const res: any = await getAuthenticatedBackend().push.send({ title: pushTitle.trim(), body: pushBody.trim(), audience: "local", expiresAt: pushExpires ? new Date(pushExpires).toISOString() : undefined, remindAt: pushRemind ? new Date(pushRemind).toISOString() : undefined, images: pushImages });
                   toast({ title: "Notification sent", description: `Delivered to ${res?.sent ?? 0} device${res?.sent === 1 ? "" : "s"}${res?.failed ? `, ${res.failed} failed` : ""}.` });
-                  setPushTitle(""); setPushBody(""); setPushExpires(""); setPushImages([]); loadAlerts();
+                  setPushTitle(""); setPushBody(""); setPushExpires(""); setPushRemind(""); setPushImages([]); loadAlerts();
                 } catch (e: any) {
                   toast({ title: "Couldn't send", description: e?.message || "Please try again.", variant: "destructive" });
                 } finally { setPushSending(false); }

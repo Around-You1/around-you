@@ -200,6 +200,10 @@ func Create(ctx context.Context, req *CreateRequest) (*appdb.ServiceData, error)
 		ImageUrl:      req.ImageUrl,
 		ImageUrls:     req.ImageUrls,
 		IsActive:      req.IsActive,
+		EventEndAt:             req.EventEndAt,
+		RemindAt:               req.RemindAt,
+		ContactOrganizerName:   req.ContactOrganizerName,
+		ContactOrganizerNumber: req.ContactOrganizerNumber,
 		BookingItems:  req.BookingItems,
 		PreOrderItems: req.PreOrderItems,
 		OfficialUse: appdb.OfficialUse{
@@ -226,9 +230,13 @@ func Create(ctx context.Context, req *CreateRequest) (*appdb.ServiceData, error)
 	}
 	// Auto-alert Locals that a new market / event is live, deep-linking to the
 	// Markets/Events tab so the tap is tracked as a click.
-	_, _ = push.SendBroadcast(ctx, "New on Around You",
+	// Phone alert (sound + badge + icon shortcut). The inbox alert disappears at
+	// the event's End date/time, and if a Remind date/time is set a reminder
+	// alert fires then.
+	_, _ = push.SendBroadcastScheduled(ctx, "New on Around You",
 		"New market / event: "+created.Name,
-		"/local-dashboard?tab=marketsevents&from=push")
+		"/local-dashboard?tab=marketsevents&from=push",
+		created.EventEndAt, created.RemindAt)
 	moderation.ScanAndFlag(ctx, "partner_profile", "marketsevents", created.ID, created.Name, auth.ActorLabel(ctx),
 		moderation.NamedField{Name: "name", Value: created.Name},
 		moderation.NamedField{Name: "description", Value: created.Description},
@@ -333,6 +341,10 @@ func Update(ctx context.Context, req *UpdateRequest) (*appdb.ServiceData, error)
 		AccessLevel:            req.AccessLevel,
 		BookingItems:           req.BookingItems,
 		PreOrderItems:          req.PreOrderItems,
+		EventEndAt:             req.EventEndAt,
+		RemindAt:               req.RemindAt,
+		ContactOrganizerName:   req.ContactOrganizerName,
+		ContactOrganizerNumber: req.ContactOrganizerNumber,
 	}
 	item, err := repo.Update(ctx, id, patch)
 	if err != nil {

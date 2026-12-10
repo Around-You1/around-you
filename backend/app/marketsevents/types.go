@@ -1,6 +1,10 @@
 package marketsevents
 
-import "backend_encore/internal/appdb"
+import (
+	"time"
+
+	"backend_encore/internal/appdb"
+)
 
 type ListRequest struct {
 	SortBy    string `query:"sortBy"`
@@ -101,6 +105,12 @@ type CreateRequest struct {
 	AccessLevel            string               `json:"accessLevel,omitempty"`
 	BookingItems           []appdb.BookingItem  `json:"bookingItems,omitempty"`
 	PreOrderItems          []appdb.PreOrderItem `json:"preOrderItems,omitempty"`
+
+	// Markets/Events: end + reminder times and the organizer contact.
+	EventEndAt             *time.Time `json:"eventEndAt,omitempty"`
+	RemindAt               *time.Time `json:"remindAt,omitempty"`
+	ContactOrganizerName   string     `json:"contactOrganizerName,omitempty"`
+	ContactOrganizerNumber string     `json:"contactOrganizerNumber,omitempty"`
 }
 
 type UpdateRequest struct {
@@ -183,6 +193,11 @@ type UpdateRequest struct {
 	AccessLevel            *string              `json:"accessLevel,omitempty"`
 	BookingItems           []appdb.BookingItem  `json:"bookingItems,omitempty"`
 	PreOrderItems          []appdb.PreOrderItem `json:"preOrderItems,omitempty"`
+
+	EventEndAt             *time.Time `json:"eventEndAt,omitempty"`
+	RemindAt               *time.Time `json:"remindAt,omitempty"`
+	ContactOrganizerName   *string    `json:"contactOrganizerName,omitempty"`
+	ContactOrganizerNumber *string    `json:"contactOrganizerNumber,omitempty"`
 }
 
 type DeleteRequest struct {

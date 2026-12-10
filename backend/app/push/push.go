@@ -7,6 +7,7 @@ package push
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"strings"
@@ -88,6 +89,7 @@ type SendRequest struct {
 	Audience string `json:"audience"`  // "local" (default) | "all"
 	UserID   int64  `json:"userId"`    // when > 0, send only to this user's devices
 	ExpiresAt string   `json:"expiresAt"` // optional RFC3339; after this the inbox message is removed
+	RemindAt  string   `json:"remindAt"`  // optional RFC3339; a reminder alert fires at this time
 	Images    []string `json:"images"`    // up to 3 image data URLs, optional
 }
 
@@ -141,6 +143,12 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 			expiresAt = &t
 		}
 	}
+	var remindAt *time.Time
+	if r := strings.TrimSpace(req.RemindAt); r != "" {
+		if t, err := time.Parse(time.RFC3339, r); err == nil {
+			remindAt = &t
+		}
+	}
 	// Upload up to 3 attached images (data URLs) once — used for the in-app inbox
 	// (broadcasts) and as the push notification image (test + broadcast).
 	var imageURLs []string
@@ -159,8 +167,8 @@ func Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 
 	if req.UserID == 0 && (aud == "local" || aud == "all") {
 		_, _ = appdb.SQLDB.ExecContext(ctx,
-			`INSERT INTO notifications (title, body, url, audience, expires_at, images) VALUES ($1, $2, $3, $4, $5, $6)`,
-			title, strings.TrimSpace(req.Body), url, aud, expiresAt, pq.Array(imageURLs))
+			`INSERT INTO notifications (title, body, url, audience, expires_at, remind_at, images) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			title, strings.TrimSpace(req.Body), url, aud, expiresAt, remindAt, pq.Array(imageURLs))
 	}
 
 	q := `SELECT ps.id, ps.endpoint, ps.p256dh, ps.auth
@@ -249,6 +257,118 @@ func SendBroadcast(ctx context.Context, title, body, url string) (int, error) {
 	}
 	go fanout(context.Background(), title, strings.TrimSpace(body), url, "", targets)
 	return len(targets), nil
+}
+
+// audienceTargets returns the push subscriptions for an audience: "all" means
+// everyone with a subscription; anything else means Locals + Holiday Guests.
+func audienceTargets(ctx context.Context, audience string) ([]pushTarget, error) {
+	q := `SELECT ps.id, ps.endpoint, ps.p256dh, ps.auth FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id`
+	if !strings.EqualFold(strings.TrimSpace(audience), "all") {
+		q += ` WHERE u.role IN ('LocalGuest', 'Guest')`
+	}
+	rows, err := appdb.SQLDB.QueryContext(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var targets []pushTarget
+	for rows.Next() {
+		var t pushTarget
+		if err := rows.Scan(&t.id, &t.endpoint, &t.p256dh, &t.auth); err != nil {
+			return nil, err
+		}
+		targets = append(targets, t)
+	}
+	return targets, rows.Err()
+}
+
+// SendBroadcastScheduled is SendBroadcast with an optional end time (the inbox
+// message disappears after it) and an optional reminder time (a reminder alert
+// fires then, delivered by ProcessDueReminders).
+func SendBroadcastScheduled(ctx context.Context, title, body, url string, expiresAt, remindAt *time.Time) (int, error) {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return 0, nil
+	}
+	if vapidPublic() == "" || vapidPrivate() == "" {
+		return 0, nil
+	}
+	if strings.TrimSpace(url) == "" {
+		url = "/local-dashboard?notifications=1"
+	}
+	_, _ = appdb.SQLDB.ExecContext(ctx,
+		`INSERT INTO notifications (title, body, url, audience, expires_at, remind_at, images) VALUES ($1, $2, $3, 'local', $4, $5, $6)`,
+		title, strings.TrimSpace(body), url, expiresAt, remindAt, pq.Array([]string{}))
+	targets, err := audienceTargets(ctx, "local")
+	if err != nil {
+		return 0, err
+	}
+	go fanout(context.Background(), title, strings.TrimSpace(body), url, "", targets)
+	return len(targets), nil
+}
+
+// ProcessDueReminders delivers a reminder alert for every notification whose
+// remind_at has arrived. Each is claimed atomically (remind_sent=true, SKIP
+// LOCKED) so it fires exactly once even across restarts/instances; a fresh
+// "Reminder:" inbox entry is logged (so the badge + icon shortcut light up) and
+// pushed to the audience. Safe to call on a short timer.
+func ProcessDueReminders(ctx context.Context) (int, error) {
+	if vapidPublic() == "" || vapidPrivate() == "" {
+		return 0, nil
+	}
+	rows, err := appdb.SQLDB.QueryContext(ctx, `
+		UPDATE notifications SET remind_sent = true
+		WHERE id IN (
+			SELECT id FROM notifications
+			WHERE remind_at IS NOT NULL AND remind_sent = false AND remind_at <= now()
+			  AND (expires_at IS NULL OR expires_at > now())
+			ORDER BY remind_at
+			FOR UPDATE SKIP LOCKED
+			LIMIT 50
+		)
+		RETURNING title, body, url, audience, expires_at, images`)
+	if err != nil {
+		return 0, err
+	}
+	type due struct {
+		title, body, url, audience string
+		expires                    sql.NullTime
+		images                     []string
+	}
+	var dues []due
+	for rows.Next() {
+		var d due
+		if err := rows.Scan(&d.title, &d.body, &d.url, &d.audience, &d.expires, pq.Array(&d.images)); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		dues = append(dues, d)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, d := range dues {
+		var exp *time.Time
+		if d.expires.Valid {
+			t := d.expires.Time
+			exp = &t
+		}
+		title := "Reminder: " + d.title
+		_, _ = appdb.SQLDB.ExecContext(ctx,
+			`INSERT INTO notifications (title, body, url, audience, expires_at, images) VALUES ($1, $2, $3, $4, $5, $6)`,
+			title, d.body, d.url, d.audience, exp, pq.Array(d.images))
+		targets, terr := audienceTargets(ctx, d.audience)
+		if terr != nil {
+			continue
+		}
+		img := ""
+		if len(d.images) > 0 {
+			img = d.images[0]
+		}
+		go fanout(context.Background(), title, d.body, d.url, img, targets)
+	}
+	return len(dues), nil
 }
 
 // fanoutConcurrency caps simultaneous web-push sends. High enough that a very

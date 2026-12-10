@@ -464,6 +464,12 @@ type ServiceData struct {
 	PboNumber         string `json:"pboNumber,omitempty"`
 	BrandColor        string `json:"brandColor,omitempty"`
 
+	// Markets/Events only: event end + reminder times, and the organizer contact.
+	EventEndAt             *time.Time `json:"eventEndAt,omitempty"`
+	RemindAt               *time.Time `json:"remindAt,omitempty"`
+	ContactOrganizerName   string     `json:"contactOrganizerName,omitempty"`
+	ContactOrganizerNumber string     `json:"contactOrganizerNumber,omitempty"`
+
 	Latitude  *float64 `json:"latitude"`
 	Longitude *float64 `json:"longitude"`
 

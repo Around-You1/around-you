@@ -72,6 +72,18 @@ func main() {
 		log.Fatalf("migrations failed: %v", err)
 	}
 
+	// Reminder scheduler: deliver any due alert/market reminders (notifications
+	// with a remind_at that has arrived) once a minute. Durable + idempotent:
+	// each reminder is claimed atomically so it fires exactly once.
+	go func() {
+		t := time.NewTicker(1 * time.Minute)
+		defer t.Stop()
+		for {
+			_, _ = push.ProcessDueReminders(context.Background())
+			<-t.C
+		}
+	}()
+
 	mux := http.NewServeMux()
 	r := router{
 		mux:      mux,
