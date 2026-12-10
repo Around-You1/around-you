@@ -188,17 +188,26 @@ export default function PartnerApplyForm() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const t = (q.get("type") || "").toLowerCase();
+    // A poster / table-talker QR uses ?new=1 to always open on the category
+    // chooser ("Join Around You"), ignoring any part-finished application saved
+    // on this device.
+    const freshStart = q.has("new");
     if (CATEGORIES.some((c) => c.key === t)) setCat(t);
     // Default to the internal/test rep so a self-onboarding partner always has a
     // rep code; they (or a real rep) can change it in the field below.
     setRep(q.get("rep") || "AROUNDYOU");
-    // Restore an in-progress application autosaved on this device.
-    try {
-      const sv = JSON.parse(localStorage.getItem("aroundYouPartnerApply") || "{}");
-      if (!CATEGORIES.some((c) => c.key === t) && sv.cat) setCat(sv.cat);
-      if (!q.get("rep") && sv.rep) setRep(sv.rep);
-      if (sv.vals && typeof sv.vals === "object") setVals(sv.vals);
-    } catch { /* ignore */ }
+    if (freshStart) {
+      // Start clean: show the chooser and drop any autosaved draft.
+      try { localStorage.removeItem("aroundYouPartnerApply"); } catch { /* ignore */ }
+    } else {
+      // Restore an in-progress application autosaved on this device.
+      try {
+        const sv = JSON.parse(localStorage.getItem("aroundYouPartnerApply") || "{}");
+        if (!CATEGORIES.some((c) => c.key === t) && sv.cat) setCat(sv.cat);
+        if (!q.get("rep") && sv.rep) setRep(sv.rep);
+        if (sv.vals && typeof sv.vals === "object") setVals(sv.vals);
+      } catch { /* ignore */ }
+    }
     setRestored(true);
   }, []);
 
