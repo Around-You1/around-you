@@ -219,14 +219,20 @@ export default function GuestDashboard() {
     const check = async () => {
       try {
         const res: any = await getAuthenticatedBackend().notifications.recent({ postalCode: viewerPostal() });
+        if (cancelled) return;
         const items = res?.notifications || [];
-        if (cancelled || !items.length) return;
-        const maxId = Math.max(...items.map((n: any) => Number(n.id) || 0));
-        if (maxId > lastSeenNotifRef.current) setHasUnreadNotif(true);
-        if (knownLatestNotifRef.current >= 0 && maxId > knownLatestNotifRef.current && maxId > lastSeenNotifRef.current) {
-          playAlertSound();
+        const maxId = items.length ? Math.max(...items.map((n: any) => Number(n.id) || 0)) : 0;
+        if (maxId > lastSeenNotifRef.current) {
+          setHasUnreadNotif(true);
+          if (knownLatestNotifRef.current >= 0 && maxId > knownLatestNotifRef.current) playAlertSound();
+        } else {
+          // Nothing unread (seen already, or the alert's end date/time has passed):
+          // stop the blink and clear any lingering app-icon badge.
+          setHasUnreadNotif(false);
+          try { (navigator as any).clearAppBadge?.(); } catch { /* ignore */ }
+          clearUnreadAlert();
         }
-        knownLatestNotifRef.current = Math.max(knownLatestNotifRef.current, maxId);
+        if (maxId > 0) knownLatestNotifRef.current = Math.max(knownLatestNotifRef.current, maxId);
       } catch { /* ignore */ }
     };
     check();

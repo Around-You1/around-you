@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabase";
 import { getAuthenticatedBackend } from "@/lib/backend";
-import { hasUnreadAlert } from "@/lib/alertFlag";
+import { hasUnreadAlert, clearUnreadAlert } from "@/lib/alertFlag";
 import LoadingScreen from "@/components/LoadingScreen";
 import TutorialIntro from "@/components/tutorial/TutorialIntro";
 import { useTutorial } from "@/components/tutorial/TutorialProvider";
@@ -41,39 +41,66 @@ export default function Page() {
   const tutorial = useTutorial();
   const [bypassing, setBypassing] = useState(false);
 
-  // Alert shortcut. The installed app's manifest start_url is "/?pwa=1", so an
-  // icon launch lands here with ?pwa=1 — a plain visit to aroundyou.co.za never
-  // does, and so always sees the landing + role-select. ONLY when (a) launched
-  // from the icon, (b) a Local/Guest is signed in on this device, and (c) there
-  // is an unread alert (the same flag that drives the app-icon badge) do we skip
-  // the landing and go straight to Messages & Alerts.
+  // Alert/Market shortcut for the INSTALLED app. When the app is opened from its
+  // home-screen icon (standalone display mode) by a signed-in Local/Guest AND the
+  // server still has an unread alert for them, skip the landing + role-select and
+  // land on the dashboard with the Messages & Alerts button flickering. A plain
+  // browser visit is never standalone, so it always sees the normal landing.
+  // If there is NO unread alert (already seen, or its end date/time has passed),
+  // any stale app-icon badge is cleared here too.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const p = new URLSearchParams(window.location.search);
-    if (p.get("pwa") !== "1") return; // not an icon launch -> normal landing
     const hash = window.location.hash || "";
     if (
       p.get("code") || p.get("accessCode") || p.get("role") || p.get("panel") ||
       hash.includes("access_token") || hash.includes("type=")
     ) return;
 
+    const standalone =
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true ||
+      p.get("pwa") === "1";
+    if (!standalone) return; // not the installed app -> normal landing, no badge to manage
+
     const token = localStorage.getItem("token");
-    let user: { role?: string } | null = null;
+    let user: { role?: string; postalCode?: string } | null = null;
     try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { user = null; }
     if (!token || !user || !user.role) return; // not signed in -> normal landing
     const role = user.role === "LocalGuest" ? "local" : user.role === "Guest" ? "guest" : "";
     if (!role) return;
+    const u = user;
 
     let cancelled = false;
     setBypassing(true);
-    hasUnreadAlert().then((unread) => {
+    (async () => {
+      // Authoritative: the newest alert the server still shows (expired ones are
+      // already dropped) vs the last one this device has seen.
+      let unread = false;
+      try {
+        const res = (await getAuthenticatedBackend().notifications.recent({ postalCode: String(u.postalCode || "") })) as { notifications?: { id: number }[] };
+        const items = res?.notifications || [];
+        const maxId = items.length ? Math.max(...items.map((n) => Number(n.id) || 0)) : 0;
+        let lastSeen = 0;
+        try { lastSeen = parseInt(localStorage.getItem("aroundYouLastSeenNotif") || "0", 10) || 0; } catch { /* ignore */ }
+        unread = maxId > lastSeen;
+      } catch {
+        try { unread = await hasUnreadAlert(); } catch { unread = false; }
+      }
       if (cancelled) return;
-      if (!unread) { setBypassing(false); return; } // no pending alert -> normal landing
+      if (!unread) {
+        // Nothing to see (seen already, or the alert's end time passed) — clear
+        // any lingering icon badge and show the normal landing.
+        try { (navigator as unknown as { clearAppBadge?: () => void }).clearAppBadge?.(); } catch { /* ignore */ }
+        clearUnreadAlert();
+        setBypassing(false);
+        return;
+      }
       try {
         getAuthenticatedBackend().events.record({ eventType: "app_icon_open", entityType: role }).catch(() => {});
       } catch { /* analytics must never block the launch */ }
       window.location.replace(role === "local" ? "/local-dashboard" : "/guest-dashboard");
-    });
+    })();
     return () => { cancelled = true; };
   }, []);
 
