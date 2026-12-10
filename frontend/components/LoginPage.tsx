@@ -293,6 +293,26 @@ function LumoButton({ children, disabled }: { children: React.ReactNode; disable
   );
 }
 
+function AlertsIntroNote() {
+  return (
+    <div
+      style={{
+        borderRadius: 12,
+        border: `1px solid ${LUMO}`,
+        background: "color-mix(in srgb, var(--brand) 8%, transparent)",
+        padding: "14px 16px",
+      }}
+    >
+      <p style={{ color: LUMO, fontSize: "0.95rem", fontWeight: 800, margin: 0 }}>
+        📣 Turn on Alerts once you are in
+      </p>
+      <p style={{ color: "var(--foreground)", fontSize: "0.85rem", lineHeight: 1.45, margin: "6px 0 0" }}>
+        Be first to see new deals only on this app, markets &amp; events and lucky-draw wins &mdash; we send an alert straight to your phone, with a reminder so you never miss out.
+      </p>
+    </div>
+  );
+}
+
 function MethodToggle({ method, onChange }: { method: LoginMethod; onChange: (m: LoginMethod) => void }) {
   return (
     <div className="flex gap-2">
@@ -909,6 +929,7 @@ export default function LoginPage() {
                   </div>
                 </>
               )}
+              <AlertsIntroNote />
               <LumoButton disabled={loading}>{loading ? "Signing in…" : "Sign In"}</LumoButton>
             </form>
           </PanelWrap>
@@ -952,6 +973,8 @@ export default function LoginPage() {
                   {locating ? "Getting your location…" : locationSet ? "✓ Location set" : "Use my location"}
                 </button>
               </div>
+
+              <AlertsIntroNote />
 
               <button
                 ref={localEnterRef}
