@@ -69,6 +69,21 @@ export default function Page() {
   const tutorial = useTutorial();
   const [bypassing, setBypassing] = useState<boolean>(() => iconLaunchRole() !== null);
 
+  // TEMP diagnostic for the icon alert-shortcut. Shows the launch signals so we
+  // can see why the shortcut does/doesn't fire. Safe to remove once confirmed.
+  const [dbg, setDbg] = useState("");
+  useEffect(() => {
+    try {
+      const sa = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        (navigator as unknown as { standalone?: boolean }).standalone === true;
+      const pwa = new URLSearchParams(window.location.search).get("pwa") === "1";
+      const tok = !!localStorage.getItem("token");
+      let role = "";
+      try { role = (JSON.parse(localStorage.getItem("user") || "{}") || {}).role || ""; } catch { role = ""; }
+      setDbg(`sa=${sa ? 1 : 0} pwa=${pwa ? 1 : 0} tok=${tok ? 1 : 0} role=${role || "-"}`);
+    } catch { setDbg("dbg-err"); }
+  }, []);
+
   // Alert/Market shortcut for the INSTALLED app (see iconLaunchRole). When opened
   // from the home-screen icon by a signed-in Local/Guest who has an unread alert,
   // skip the landing + role-select and land on the dashboard with the Messages &
@@ -244,5 +259,12 @@ export default function Page() {
     return <LoadingScreen ready={ready} onFinished={() => setShowLoader(false)} />;
   }
 
-  return <LoginPage />;
+  return (
+    <>
+      <LoginPage />
+      <div style={{ position: "fixed", bottom: 2, left: 4, zIndex: 9999, fontSize: 10, fontFamily: "monospace", color: "#9ca3af" }}>
+        AYdbg {dbg}
+      </div>
+    </>
+  );
 }
