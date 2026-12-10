@@ -37,7 +37,7 @@ export default function Page() {
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   // The guided-tutorial intro screen (logo + sound check) shows first; the rest
   // of the landing flow waits until the user taps Start or Skip.
-  const [introDone, setIntroDone] = useState(false);
+  const [introDone, setIntroDone] = useState(SKIP_INTRO);
   const tutorial = useTutorial();
   const [bypassing, setBypassing] = useState(false);
 
@@ -72,7 +72,7 @@ export default function Page() {
       try {
         getAuthenticatedBackend().events.record({ eventType: "app_icon_open", entityType: role }).catch(() => {});
       } catch { /* analytics must never block the launch */ }
-      window.location.replace(role === "local" ? "/local-dashboard?notifications=1" : "/guest-dashboard?notifications=1");
+      window.location.replace(role === "local" ? "/local-dashboard" : "/guest-dashboard");
     });
     return () => { cancelled = true; };
   }, []);
@@ -119,7 +119,7 @@ export default function Page() {
 
   // First voice-over ("Welcome to Around You") plays over the loading screen.
   useEffect(() => {
-    if (introDone && showLoader) tutorial?.play("VO1");
+    if (!SKIP_INTRO && introDone && showLoader) tutorial?.play("VO1");
   }, [introDone, showLoader, tutorial]);
 
   // A QR/link that carries ?accessCode=XXXXXXXXXXXX (12 chars) deep-links
@@ -205,7 +205,7 @@ export default function Page() {
     return <TutorialIntro onDone={() => setIntroDone(true)} />;
   }
 
-  if (!SKIP_INTRO && showLoader) {
+  if (showLoader) {
     return <LoadingScreen ready={ready} onFinished={() => setShowLoader(false)} />;
   }
 

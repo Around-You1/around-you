@@ -18,14 +18,23 @@ export default function BrandLoading() {
 
   useEffect(() => {
     let raf = 0;
-    const DURATION = 6000; // ease toward ~95% over ~6s, then hold until ready
+    const DURATION = 6000; // ease toward ~95% over ~6s, then keep inching to ~99%
     const tick = () => {
       const now = performance.now();
       if (animStart === 0 || now - animLast > 1500) animStart = now; // new episode
       animLast = now;
-      const e = Math.min(1, (now - animStart) / DURATION);
-      const eased = 1 - Math.pow(1 - e, 3); // ease-out
-      setPct(Math.round(eased * 95));
+      const elapsed = now - animStart;
+      let value: number;
+      if (elapsed < DURATION) {
+        const e = elapsed / DURATION;
+        value = (1 - Math.pow(1 - e, 3)) * 95; // ease-out to 95%
+      } else {
+        // Keep creeping 95% -> ~99% so the bar never looks frozen while the
+        // dashboard finishes loading on a slow connection.
+        const over = elapsed - DURATION;
+        value = Math.min(99, 95 + 4 * (1 - Math.exp(-over / 2500)));
+      }
+      setPct(Math.round(value));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

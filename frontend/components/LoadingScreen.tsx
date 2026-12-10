@@ -51,9 +51,17 @@ export default function LoadingScreen({ ready, onFinished }: Props) {
     let frame: number;
     const tick = (now: number) => {
       const elapsed = now - (startRef.current ?? now);
-      const pct = Math.min(90, (elapsed / RAMP_DURATION_MS) * 90);
+      let pct: number;
+      if (elapsed < RAMP_DURATION_MS) {
+        pct = (elapsed / RAMP_DURATION_MS) * 90;
+      } else {
+        // Keep inching 90% -> ~99% so the bar never looks frozen while the app
+        // finishes loading on a slow connection.
+        const over = elapsed - RAMP_DURATION_MS;
+        pct = Math.min(99, 90 + 9 * (1 - Math.exp(-over / 2500)));
+      }
       setProgress(pct);
-      if (pct < 90) frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

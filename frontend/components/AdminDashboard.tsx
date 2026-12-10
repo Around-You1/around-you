@@ -330,6 +330,12 @@ export default function AdminDashboard() {
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : (
             <>
+              <div className="rounded-lg border border-brand/30 bg-brand/10 px-4 py-3">
+                <p className="text-sm font-semibold text-foreground">
+                  {alertReport.alertsOnLocals} of {alertReport.totalLocals} Locals have alerts on{alertReport.totalLocals > 0 ? ` (${Math.round((alertReport.alertsOnLocals / alertReport.totalLocals) * 100)}%)` : ""}
+                </p>
+                <p className="text-xs text-muted-foreground">These get a phone notification the moment you post an alert. The rest only see it when they next open the app.</p>
+              </div>
               <div className="flex flex-wrap gap-3">
                 <div className="rounded-lg border border-border px-4 py-3 min-w-[140px]">
                   <p className="text-xs text-muted-foreground">Locals (in-app reach)</p>
