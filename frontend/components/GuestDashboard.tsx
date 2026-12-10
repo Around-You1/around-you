@@ -1177,7 +1177,7 @@ export default function GuestDashboard() {
   const messagesAlertsButton = (
     <Button
       variant={hasUnreadNotif ? "default" : "outline"}
-      className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold animate-ay-blink" : "w-full border-brand text-brand hover:bg-brand/10"}
+      className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold animate-ay-blink" : "w-full border-brand text-red-600 hover:bg-brand/10"}
       onClick={() => setShowNotifs(true)}
     >
       {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
@@ -1196,6 +1196,7 @@ export default function GuestDashboard() {
             </div>
             <EmergencyButton postalCode={localPostal} />
             {messagesAlertsButton}
+            <HelpAssistant isLocal={isLocalMode} />
             <AppInstallButtons />
           </div>
         ) : (
@@ -1207,6 +1208,7 @@ export default function GuestDashboard() {
             </div>
             <EmergencyButton postalCode={accommodation!.postalCode || ""} accommodationId={accommodation!.id} />
             {messagesAlertsButton}
+            <HelpAssistant isLocal={isLocalMode} />
             <AppInstallButtons />
             <SuggestionsBanner ownerType="accommodation" ownerId={accommodation!.id} backName={accommodation!.name} />
             <Card>
@@ -1588,7 +1590,6 @@ export default function GuestDashboard() {
         )}
 
         <div className="space-y-3">
-          <HelpAssistant isLocal={isLocalMode} />
           {BOOKINGS_ANY_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
           <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyStamps(true)}>My Stamp Cards</Button>
           {!pushOn && pushCtx && pushCtx.needsInstall && (

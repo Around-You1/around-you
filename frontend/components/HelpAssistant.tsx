@@ -155,7 +155,7 @@ export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
     <>
       <Button
         variant="outline"
-        className="w-full gap-2 border-brand font-semibold text-brand hover:bg-brand/10"
+        className="w-full gap-2 border-brand font-semibold text-red-600 hover:bg-brand/10"
         onClick={() => setOpen(true)}
       >
         <HelpCircle className="h-4 w-4" /> How can I help?
