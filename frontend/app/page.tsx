@@ -69,32 +69,6 @@ export default function Page() {
   const tutorial = useTutorial();
   const [bypassing, setBypassing] = useState<boolean>(() => iconLaunchRole() !== null);
 
-  // TEMP diagnostic for the icon alert-shortcut. Shows the launch signals so we
-  // can see why the shortcut does/doesn't fire. Safe to remove once confirmed.
-  const [dbg, setDbg] = useState("…");
-  useEffect(() => {
-    (async () => {
-      try {
-        const sa = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-          (navigator as unknown as { standalone?: boolean }).standalone === true;
-        const pwa = new URLSearchParams(window.location.search).get("pwa") === "1";
-        const tok = !!localStorage.getItem("token");
-        let role = "";
-        let postal = "";
-        try { const u = JSON.parse(localStorage.getItem("user") || "{}") || {}; role = u.role || ""; postal = String(u.postalCode || ""); } catch { /* ignore */ }
-        let unread = "?";
-        try {
-          const res = (await getAuthenticatedBackend().notifications.recent({ postalCode: postal })) as { notifications?: { id: number }[] };
-          const items = res?.notifications || [];
-          const maxId = items.length ? Math.max(...items.map((n) => Number(n.id) || 0)) : 0;
-          const lastSeen = parseInt(localStorage.getItem("aroundYouLastSeenNotif") || "0", 10) || 0;
-          unread = `${maxId > lastSeen ? 1 : 0}(max=${maxId} seen=${lastSeen})`;
-        } catch (e) { unread = "ERR:" + String((e as { message?: string })?.message || "").slice(0, 24); }
-        setDbg(`sa=${sa ? 1 : 0} pwa=${pwa ? 1 : 0} tok=${tok ? 1 : 0} role=${role || "-"} unread=${unread}`);
-      } catch { setDbg("dbg-err"); }
-    })();
-  }, []);
-
   // Alert/Market shortcut for the INSTALLED app (see iconLaunchRole). When opened
   // from the home-screen icon by a signed-in Local/Guest who has an unread alert,
   // skip the landing + role-select and land on the dashboard with the Messages &
@@ -270,12 +244,5 @@ export default function Page() {
     return <LoadingScreen ready={ready} onFinished={() => setShowLoader(false)} />;
   }
 
-  return (
-    <>
-      <LoginPage />
-      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 9999, background: "#111", color: "#39FF14", fontFamily: "monospace", fontSize: 12, lineHeight: 1.4, padding: "6px 8px", textAlign: "center", wordBreak: "break-all" }}>
-        AYdbg {dbg}
-      </div>
-    </>
-  );
+  return <LoginPage />;
 }
