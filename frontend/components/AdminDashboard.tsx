@@ -74,6 +74,17 @@ export default function AdminDashboard() {
   const [modOpenCount, setModOpenCount] = useState(0);
   const [pendingCouncillors, setPendingCouncillors] = useState(0);
   const [alertReport, setAlertReport] = useState<any>(null);
+  const deleteAlert = async (id: number, title: string) => {
+    if (!window.confirm(`Delete this alert?\n\n"${title || "(no title)"}"\n\nThis removes it from everyone's inbox and the report. This cannot be undone.`)) return;
+    try {
+      await getAuthenticatedBackend().push.deleteNotification({ id });
+      toast({ title: "Alert deleted" });
+      loadAlerts();
+    } catch (e: any) {
+      toast({ title: "Could not delete alert", description: e?.message || "Please try again.", variant: "destructive" });
+    }
+  };
+
   const loadAlerts = async () => {
     try { const r: any = await getAuthenticatedBackend().analytics.alerts(); setAlertReport(r); } catch { /* ignore */ }
   };
@@ -372,6 +383,7 @@ export default function AdminDashboard() {
                       <th className="py-1 pr-3">Sent</th>
                       <th className="py-1 pr-3">Audience</th>
                       <th className="py-1 pr-3 text-right">Opened</th>
+                      <th className="py-1 pl-3 text-right">Action</th>
                     </tr></thead>
                     <tbody>
                       {alertReport.alerts.map((a: any) => (
@@ -380,6 +392,15 @@ export default function AdminDashboard() {
                           <td className="py-1.5 pr-3 whitespace-nowrap">{a.createdAt ? new Date(a.createdAt).toLocaleString() : "\u2014"}</td>
                           <td className="py-1.5 pr-3">{a.audience === "all" ? "Everyone" : "Locals"}</td>
                           <td className="py-1.5 pr-3 text-right tabular-nums">{a.opens}</td>
+                          <td className="py-1.5 pl-3 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => deleteAlert(a.id, a.title)}
+                              className="rounded-md border border-red-500/60 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-500/10"
+                            >
+                              Delete
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

@@ -10,7 +10,7 @@ const LUMO = "#39FF14";
 // itself is already gated on a minimum display time in app/page.tsx, so by
 // the time `ready` flips true here the bar is normally right around 90%
 // already, giving a smooth final fill rather than an abrupt jump.
-const RAMP_DURATION_MS = 3200;
+const RAMP_DURATION_MS = 800;
 
 // Layout constants (percent of the stage). The combined skyline (Joburg on
 // the left, Table Mountain on the right, meeting in a continuous neon line)
@@ -71,8 +71,8 @@ export default function LoadingScreen({ ready, onFinished }: Props) {
   useEffect(() => {
     if (!ready) return;
     setProgress(100);
-    const fadeTimer = setTimeout(() => setFadingOut(true), 400);
-    const doneTimer = setTimeout(() => onFinished(), 400 + 400);
+    const fadeTimer = setTimeout(() => setFadingOut(true), 150);
+    const doneTimer = setTimeout(() => onFinished(), 150 + 350);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
@@ -93,7 +93,7 @@ export default function LoadingScreen({ ready, onFinished }: Props) {
         overflow: "hidden",
         zIndex: 9999,
         opacity: fadingOut ? 0 : 1,
-        transition: "opacity 400ms ease",
+        transition: "opacity 300ms ease",
         pointerEvents: fadingOut ? "none" : "auto",
       }}
     >

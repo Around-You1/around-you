@@ -148,7 +148,10 @@ export default function Page() {
   // so the car/skyline (and VO1) are actually seen after the user taps Start.
   useEffect(() => {
     if (!introDone) return;
-    const timer = setTimeout(() => setMinTimeElapsed(true), 3200);
+    // Minimum time the car/skyline splash stays up so the animation is seen but
+    // not laboured. Kept short so the app appears as soon as it is genuinely
+    // ready; the loader still waits past this for the session check + code chunk.
+    const timer = setTimeout(() => setMinTimeElapsed(true), 800);
     return () => clearTimeout(timer);
   }, [introDone]);
 

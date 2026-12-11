@@ -536,3 +536,31 @@ func NotificationSeen(ctx context.Context, req *SeenRequest) (*SeenResponse, err
 		ON CONFLICT DO NOTHING`, pq.Array(req.IDs), data.UserID)
 	return &SeenResponse{OK: true}, nil
 }
+
+
+type DeleteNotificationRequest struct {
+	ID int64 `json:"id"`
+}
+type DeleteNotificationResponse struct {
+	OK bool `json:"ok"`
+}
+
+// DeleteNotification removes a broadcast alert (and its open records) so it
+// disappears from every inbox and from the Alert Delivery report. SuperAdmin
+// only — a safety valve for an alert sent in error or one that misbehaves.
+//
+//encore:api auth method=POST path=/admin/notifications/delete
+func DeleteNotification(ctx context.Context, req *DeleteNotificationRequest) (*DeleteNotificationResponse, error) {
+	data := auth.FromContext(ctx)
+	if data == nil || data.User == nil || data.User.Role != "SuperAdmin" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only a SuperAdmin can delete notifications"}
+	}
+	if req.ID <= 0 {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "a notification id is required"}
+	}
+	_, _ = appdb.SQLDB.ExecContext(ctx, `DELETE FROM notification_opens WHERE notification_id = $1`, req.ID)
+	if _, err := appdb.SQLDB.ExecContext(ctx, `DELETE FROM notifications WHERE id = $1`, req.ID); err != nil {
+		return nil, err
+	}
+	return &DeleteNotificationResponse{OK: true}, nil
+}

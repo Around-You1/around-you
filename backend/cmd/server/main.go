@@ -235,6 +235,7 @@ func main() {
 	r.auth("POST /admin/councillors/delete", httpx.Body(push.DeleteCouncillor))
 	r.auth("POST /notifications/opened", httpx.Empty(push.NotificationOpened))
 	r.auth("POST /notifications/seen", httpx.Body(push.NotificationSeen))
+	r.auth("POST /admin/notifications/delete", httpx.Body(push.DeleteNotification))
 
 	// ---- Accommodation (auth) ----------------------------------------------
 	r.auth("GET /accommodation", httpx.Query(accommodation.List))

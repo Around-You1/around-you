@@ -321,6 +321,9 @@ export const backend = {
     // ("all"), or one user (userId > 0, e.g. a draw winner).
     send: (req: { title: string; body?: string; url?: string; audience?: string; userId?: number; expiresAt?: string; remindAt?: string; images?: string[] }) =>
       request("POST", "/push/send", { body: req }),
+    // SuperAdmin: delete a broadcast alert (removes it from every inbox and the report).
+    deleteNotification: (req: { id: number }) =>
+      request("POST", "/admin/notifications/delete", { body: req }),
   },
 
   notifications: {
