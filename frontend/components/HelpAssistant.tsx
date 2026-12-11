@@ -83,7 +83,11 @@ const SECTIONS: HelpSection[] = [
     items: [
       {
         q: "Where are the emergency numbers?",
-        a: "Tap the red Emergency Numbers button at the top of your screen. It works even with no signal, and you can save your own numbers there too.",
+        a: "Tap the red Emergency button at the top of your screen. When it opens, your location shows at the top, then the numbers — Ambulance is open first, and you tap any heading (Police, Fire, NSRI Sea Rescue, Vet) to open the others. It works even with no signal, and you can save your own contacts under My Numbers.",
+      },
+      {
+        q: "How do I tell the ambulance exactly where I am?",
+        a: "When you open Emergency, your location appears at the top as a Plus Code — a short code like 4FRVWXVQ+86 that pinpoints you to about 14 metres. Read it out to the operator, or tap Copy or WhatsApp to send it. A Plus Code works straight in Google Maps, so they can find you fast. Turn on your phone's location (GPS) for it to show, and allow location when Around You asks.",
       },
     ],
   },
