@@ -26,7 +26,15 @@ const SECTIONS: HelpSection[] = [
       },
       {
         q: "How do I change how far out I am looking?",
-        a: "Use the distance slider near the top to widen or narrow the area you are searching, up to 150 km around you.",
+        a: "Use the radius slider (Local Partners). As a Local you can search from 10 km up to 50 km around you; Holiday Guests can go up to 150 km. Slide it wider to see places further away.",
+      },
+      {
+        q: "What is in the Markets / Events tab?",
+        a: "Local markets, fairs, fun runs, shows and events happening near you. Each one shows the date, time, place and who to contact — and a listing disappears automatically once the event is over.",
+      },
+      {
+        q: "What is the NPO / PBO tab?",
+        a: "Registered non-profit and public-benefit organisations (charities) in your area, so you can find and support local good causes.",
       },
     ],
   },
@@ -62,6 +70,14 @@ const SECTIONS: HelpSection[] = [
       {
         q: "Where do I find deals?",
         a: "Look for discount tags on the listing cards, and turn on Alerts so you are first to hear about new deals and lucky-draw wins.",
+      },
+      {
+        q: "How do I claim a deal or discount?",
+        a: "Open a place that offers one and tap Redeem discount. You will get a discount code — show that code to the staff to claim your deal. Once you have redeemed, you can rate your visit.",
+      },
+      {
+        q: "What is the lucky draw?",
+        a: "From time to time we plan to run a lucky draw for Locals as a thank-you. Keep your alerts on so you are the first to know about it — and if you have won.",
       },
     ],
   },
@@ -102,6 +118,14 @@ const SECTIONS: HelpSection[] = [
         q: "How do I rate a place?",
         a: "Open a place and tap the stars to leave a rating for others to see.",
       },
+      {
+        q: "Can I change my rating?",
+        a: "Yes — tap the stars again any time and your latest tap replaces your previous one. Each person's vote counts once.",
+      },
+      {
+        q: "What is the My Suggestions strip?",
+        a: "When you open a place, the My Suggestions strip near the top shows other nearby places that business recommends — a local tip from them to you.",
+      },
     ],
   },
   {
@@ -133,6 +157,15 @@ const SECTIONS: HelpSection[] = [
       {
         q: "What is the difference between Local and Holiday Guest?",
         a: "Locals are residents exploring their own area. Holiday Guests are visitors, usually staying at an accommodation. Both can browse everything around them; Guests also get their accommodation details.",
+      },
+    ],
+  },
+  {
+    title: "Signing in and out",
+    items: [
+      {
+        q: "How do I sign out, or switch to Holiday Guest?",
+        a: "Scroll to the bottom and tap Sign out. That takes you back to the start screen, where you can choose Holiday Guest, Local or Partner again.",
       },
     ],
   },
