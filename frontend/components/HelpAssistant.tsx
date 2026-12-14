@@ -147,10 +147,14 @@ export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // Forgiving match: split into words, drop a trailing "s" so plurals match
+    // (e.g. "stamps" finds "stamp card"), and search the section title + Q + A.
+    const words = q.split(/\s+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
+    const matches = (hay: string) => words.every((w) => hay.includes(w));
     return SECTIONS.map((s) => ({
       title: s.title,
       items: s.items.filter(
-        (it) => (!it.audience || it.audience === audience) && (!q || (it.q + " " + it.a).toLowerCase().includes(q)),
+        (it) => (!it.audience || it.audience === audience) && (!q || matches((s.title + " " + it.q + " " + it.a).toLowerCase())),
       ),
     })).filter((s) => s.items.length > 0);
   }, [query, audience]);
