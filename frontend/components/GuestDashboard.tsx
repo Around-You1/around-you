@@ -50,6 +50,10 @@ const FALLBACK = "The company has opted not to make this information visible.";
 // those empty sections instead of hiding them.
 const SHOW_OPTED_OUT = false;
 
+// Temporarily hide the "Accommodation/Caravan Parks" category on the Locals page
+// (not in use for now). Flip to true to reinstate the tab and its listings.
+const SHOW_LOCAL_ACCOMMODATION_TAB = false;
+
 function OptedOut() {
   return <span className="text-sm text-muted-foreground italic">{FALLBACK}</span>;
 }
@@ -1630,7 +1634,7 @@ export default function GuestDashboard() {
               <TabsTrigger value="attractions" className={GREEN_TAB}>Attractions/​Activities ({filteredAttractions.length})</TabsTrigger>
               <TabsTrigger value="retail" className={GREEN_TAB}>Retail/​Shops ({retailServices.length})</TabsTrigger>
               <TabsTrigger value="realestate" className={GREEN_TAB}>Real Estate</TabsTrigger>
-              {isLocalMode && (
+              {isLocalMode && SHOW_LOCAL_ACCOMMODATION_TAB && (
                 <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/​Caravan Parks ({localAccommodations.length})</TabsTrigger>
               )}
               <TabsTrigger value="marketsevents" className={GREEN_TAB}>Markets/​Events ({marketsEventsServices.length})</TabsTrigger>
@@ -1712,7 +1716,7 @@ export default function GuestDashboard() {
             )}
           </div>
 
-            {isLocalMode && (
+            {isLocalMode && SHOW_LOCAL_ACCOMMODATION_TAB && (
               <TabsContent value="accommodation" className="space-y-2 mt-3" {...swipeHandlers}>
                 {localAccommodations.length === 0 ? (
                   <Card>
