@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { HelpCircle, ChevronDown, Search } from "lucide-react";
+import { HelpCircle, Send, X } from "lucide-react";
 
 type Audience = "local" | "guest";
 interface HelpItem { q: string; a: string; audience?: Audience }
@@ -171,26 +171,65 @@ const SECTIONS: HelpSection[] = [
   },
 ];
 
+type ChatMsg = { from: "bot" | "user"; text: string };
+
+const HELP_WELCOME =
+  "Hi! \u{1F44B} I’m the Around You helper. Tap a question below, or type a word like \"stamps\", \"deals\" or \"alerts\" and I’ll find the answer.";
+
 export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
+  const audience: Audience = isLocal ? "local" : "guest";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const audience: Audience = isLocal ? "local" : "guest";
+  // Flatten the scripted FAQ for this audience.
+  const items = useMemo(() => {
+    const out: { q: string; a: string; section: string }[] = [];
+    for (const s of SECTIONS)
+      for (const it of s.items)
+        if (!it.audience || it.audience === audience) out.push({ q: it.q, a: it.a, section: s.title });
+    return out;
+  }, [audience]);
 
-  const sections = useMemo(() => {
+  // Quick-reply chips: matches while typing (forgiving: plurals + section titles),
+  // otherwise one question per topic as a starter menu.
+  const chips = useMemo(() => {
     const q = query.trim().toLowerCase();
-    // Forgiving match: split into words, drop a trailing "s" so plurals match
-    // (e.g. "stamps" finds "stamp card"), and search the section title + Q + A.
+    if (!q) {
+      const seen = new Set<string>();
+      const menu: typeof items = [];
+      for (const it of items) if (!seen.has(it.section)) { seen.add(it.section); menu.push(it); }
+      return menu;
+    }
     const words = q.split(/\s+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
     const matches = (hay: string) => words.every((w) => hay.includes(w));
-    return SECTIONS.map((s) => ({
-      title: s.title,
-      items: s.items.filter(
-        (it) => (!it.audience || it.audience === audience) && (!q || matches((s.title + " " + it.q + " " + it.a).toLowerCase())),
-      ),
-    })).filter((s) => s.items.length > 0);
-  }, [query, audience]);
+    return items.filter((it) => matches((it.section + " " + it.q + " " + it.a).toLowerCase())).slice(0, 8);
+  }, [query, items]);
+
+  useEffect(() => {
+    if (open) { setMessages([{ from: "bot", text: HELP_WELCOME }]); setQuery(""); }
+  }, [open]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages]);
+
+  const ask = (it: { q: string; a: string }) => {
+    setMessages((m) => [...m, { from: "user", text: it.q }, { from: "bot", text: it.a }]);
+    setQuery("");
+  };
+  const send = () => {
+    const q = query.trim();
+    if (!q) return;
+    if (chips.length >= 1) { ask(chips[0]); return; }
+    setMessages((m) => [
+      ...m,
+      { from: "user", text: q },
+      { from: "bot", text: "Sorry, I don’t have that one yet. Try a word like \"deals\", \"stamps\" or \"alerts\" — or tap the red Emergency button for urgent help." },
+    ]);
+    setQuery("");
+  };
 
   return (
     <>
@@ -203,61 +242,80 @@ export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
       </Button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={() => setOpen(false)}>
           <div
-            className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg bg-background shadow-lg"
+            className="flex h-[88vh] sm:h-[600px] w-full sm:max-w-md flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-background shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2 border-b p-4">
-              <h3 className="flex items-center gap-2 text-base font-bold">
-                <HelpCircle className="h-5 w-5 text-brand" /> How can I help?
-              </h3>
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setOpen(false)} aria-label="Close">✕</Button>
+            <div className="flex items-center justify-between gap-2 bg-brand px-4 py-3 text-brand-foreground">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20">
+                  <HelpCircle className="h-5 w-5" />
+                </div>
+                <div className="leading-tight">
+                  <p className="text-sm font-bold">Around You Helper</p>
+                  <p className="text-[11px] opacity-90">Here to help &middot; tap a question</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="p-1">
+                <X className="h-5 w-5" />
+              </button>
             </div>
 
-            <div className="border-b p-3">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
+              {messages.map((m, i) => (
+                <div key={i} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+                      m.from === "user"
+                        ? "rounded-br-sm bg-brand text-brand-foreground"
+                        : "rounded-bl-sm bg-black/5 text-foreground dark:bg-white/10"
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+
+              {query.trim() && chips.length === 0 ? (
+                <p className="px-1 pt-1 text-xs text-muted-foreground">
+                  No match &mdash; try another word, or press send and I&rsquo;ll point you the right way.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {chips.map((it) => (
+                    <button
+                      key={it.q}
+                      type="button"
+                      onClick={() => ask(it)}
+                      className="rounded-xl border border-brand/40 bg-brand/5 px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-brand/15"
+                    >
+                      {it.q}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t p-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search help, e.g. alerts, bookings, directions"
-                  className="pl-9"
+                  onKeyDown={(e) => { if (e.key === "Enter") send(); }}
+                  placeholder="Type a word, e.g. stamps, deals, alerts…"
+                  className="pr-11"
                 />
+                <button
+                  type="button"
+                  onClick={send}
+                  aria-label="Send"
+                  disabled={!query.trim()}
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-brand text-brand-foreground disabled:opacity-40"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">Tap a question to see the answer.</p>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3">
-              {sections.length === 0 ? (
-                <p className="p-4 text-center text-sm text-muted-foreground">
-                  No help topics match that. Try another word, or use the Emergency Numbers button for urgent help.
-                </p>
-              ) : (
-                sections.map((s) => (
-                  <div key={s.title} className="mb-4">
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.title}</p>
-                    <div className="space-y-1">
-                      {s.items.map((it) => {
-                        const isOpen = expanded === it.q;
-                        return (
-                          <div key={it.q} className="rounded-md border border-border/60">
-                            <button
-                              type="button"
-                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium"
-                              onClick={() => setExpanded(isOpen ? null : it.q)}
-                            >
-                              <span>{it.q}</span>
-                              <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                            </button>
-                            {isOpen && <p className="px-3 pb-3 text-sm text-muted-foreground">{it.a}</p>}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))
-              )}
             </div>
           </div>
         </div>
