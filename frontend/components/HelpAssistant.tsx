@@ -242,7 +242,7 @@ export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
       </Button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={() => setOpen(false)}>
           <div
             className="flex h-[88vh] sm:h-[600px] w-full sm:max-w-md flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-background shadow-xl"
             onClick={(e) => e.stopPropagation()}
@@ -277,11 +277,7 @@ export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
                 </div>
               ))}
 
-              {query.trim() && chips.length === 0 ? (
-                <p className="px-1 pt-1 text-xs text-muted-foreground">
-                  No match &mdash; try another word, or press send and I&rsquo;ll point you the right way.
-                </p>
-              ) : (
+              {!query.trim() && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {chips.map((it) => (
                     <button
@@ -296,6 +292,30 @@ export default function HelpAssistant({ isLocal }: { isLocal: boolean }) {
                 </div>
               )}
             </div>
+
+            {/* Live suggestions directly above the input while typing */}
+            {query.trim() && (
+              <div className="max-h-44 overflow-y-auto border-t p-2">
+                {chips.length === 0 ? (
+                  <p className="px-1 py-2 text-xs text-muted-foreground">
+                    No match for &ldquo;{query.trim()}&rdquo; &mdash; try another word, or tap send.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {chips.map((it) => (
+                      <button
+                        key={it.q}
+                        type="button"
+                        onClick={() => ask(it)}
+                        className="block w-full rounded-lg px-3 py-2 text-left text-sm text-foreground hover:bg-brand/10"
+                      >
+                        {it.q}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="border-t p-2">
               <div className="relative">
