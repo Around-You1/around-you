@@ -98,11 +98,17 @@ const ratingKey = (entityType: string, entityId: number | string) =>
 
 type NotifItem = { id: number; title: string; body: string; url: string; createdAt: string; images?: string[] };
 
+// Shared AudioContext so the in-app chime still plays on later poll ticks.
+// Browsers start it suspended until a user gesture, so we resume it on each play
+// (works once the user has tapped anything this session) and never close it.
+let _alertAC: AudioContext | null = null;
 function playAlertSound() {
   try {
     const AC = (window.AudioContext || (window as any).webkitAudioContext);
     if (!AC) return;
-    const ctx = new AC();
+    if (!_alertAC) _alertAC = new AC();
+    const ctx = _alertAC;
+    if (ctx.state === "suspended") { ctx.resume().catch(() => {}); }
     const now = ctx.currentTime;
     const beep = (freq: number, start: number, dur: number) => {
       const o = ctx.createOscillator();
@@ -118,8 +124,13 @@ function playAlertSound() {
     };
     beep(880, 0, 0.18);
     beep(1175, 0.16, 0.30);
-    setTimeout(() => { try { ctx.close(); } catch { /* ignore */ } }, 800);
   } catch { /* ignore */ }
+}
+
+// Extract a category tab (e.g. "marketsevents") from a notification's deep-link
+// url, so tapping an in-app message can jump straight to that category.
+function notifTab(n: { url?: string }): string {
+  try { return new URL(n.url || "", "https://a.invalid").searchParams.get("tab") || ""; } catch { return ""; }
 }
 
 function notifTimeAgo(iso: string): string {
@@ -228,6 +239,7 @@ export default function GuestDashboard() {
         const maxId = items.length ? Math.max(...items.map((n: any) => Number(n.id) || 0)) : 0;
         if (maxId > lastSeenNotifRef.current) {
           setHasUnreadNotif(true);
+          try { (navigator as any).setAppBadge?.(1); } catch { /* ignore */ }
           if (knownLatestNotifRef.current >= 0 && maxId > knownLatestNotifRef.current) playAlertSound();
         } else {
           // Nothing unread (seen already, or the alert's end date/time has passed):
@@ -249,7 +261,11 @@ export default function GuestDashboard() {
   useEffect(() => {
     if (searchParams.get("notifications") === "1") setShowNotifs(true);
     const t = searchParams.get("tab");
-    if (t) setActiveTab(t);
+    if (t) {
+      setActiveTab(t);
+      // Landing on a category via a tapped alert / deep-link counts as a category click.
+      try { getAuthenticatedBackend().events.record({ eventType: "category_view", entityType: t, entityId: 0 }); } catch { /* ignore */ }
+    }
     if (searchParams.get("from") === "push") {
       try { getAuthenticatedBackend().events.record({ eventType: "push_open", entityType: t || "notification", entityId: 0 }); } catch { /* ignore */ }
     }
@@ -316,6 +332,18 @@ export default function GuestDashboard() {
     } catch {
       // analytics is best-effort — never disrupt the UI
     }
+  };
+
+  // Tapping an in-app message that carries a category (e.g. a new market/event)
+  // jumps straight to that category tab and records it as a category click, so
+  // the user sees the full listing without hunting for the tab.
+  const openNotif = (n: NotifItem) => {
+    const tab = notifTab(n);
+    if (!tab) return;
+    setShowNotifs(false);
+    setActiveTab(tab);
+    fireEvent("category_view", { entityType: tab });
+    setTimeout(() => { try { signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* ignore */ } }, 80);
   };
   const toggleCard = (key: string) => {
     if (!expandedCards.has(key)) {
@@ -2593,8 +2621,14 @@ export default function GuestDashboard() {
                   <p className="text-sm text-center text-muted-foreground py-6">No messages yet.</p>
                 ) : (
                   <div className="space-y-2">
-                    {notifItems.map((n) => (
-                      <div key={n.id} className="rounded-xl border border-brand/20 bg-brand/5 p-3">
+                    {notifItems.map((n) => {
+                      const tab = notifTab(n);
+                      return (
+                      <div
+                        key={n.id}
+                        onClick={() => { if (tab) openNotif(n); }}
+                        className={`rounded-xl border border-brand/20 bg-brand/5 p-3 ${tab ? "cursor-pointer hover:bg-brand/10 transition-colors" : ""}`}
+                      >
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="text-sm font-bold text-foreground">{n.title}</p>
                           <span className="text-xs shrink-0 text-muted-foreground">{notifTimeAgo(n.createdAt)}</span>
@@ -2603,14 +2637,16 @@ export default function GuestDashboard() {
                         {Array.isArray(n.images) && n.images.length > 0 && (
                           <div className="flex gap-2 flex-wrap mt-2">
                             {n.images.map((src, i) => (
-                              <a key={i} href={src} target="_blank" rel="noreferrer" className="block">
+                              <a key={i} href={src} target="_blank" rel="noreferrer" className="block" onClick={(e) => e.stopPropagation()}>
                                 <img src={src} alt="" className="w-20 h-20 object-cover rounded-lg border border-brand/20" />
                               </a>
                             ))}
                           </div>
                         )}
+                        {tab && <p className="text-xs font-bold text-brand mt-2">Tap to see it &rarr;</p>}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </CardContent>
