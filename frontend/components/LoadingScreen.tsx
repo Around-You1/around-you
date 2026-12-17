@@ -81,7 +81,7 @@ export default function LoadingScreen({ ready, onFinished }: Props) {
   }, [ready]);
 
   const p = progress / 100;
-  const carLeft = BAR_LEFT + BAR_WIDTH * p; // car centre rides the bar span
+  const carLeft = BAR_LEFT + BAR_WIDTH * p; // car NOSE rides the bar's leading (fill) edge
 
   return (
     <div
@@ -147,7 +147,7 @@ export default function LoadingScreen({ ready, onFinished }: Props) {
             position: "absolute",
             bottom: `calc(${BAR_BOTTOM} + 26px)`,
             left: `${carLeft}%`,
-            transform: "translateX(-50%)",
+            transform: "translateX(-100%)",
             width: "clamp(90px, 13%, 190px)",
             height: "auto",
             transition: "left 120ms linear",
