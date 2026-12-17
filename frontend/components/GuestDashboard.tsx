@@ -244,6 +244,9 @@ export default function GuestDashboard() {
   const [notifLoading, setNotifLoading] = useState(false);
   // Unread-alert badge + notification sound (while the app is open).
   const [hasUnreadNotif, setHasUnreadNotif] = useState(false);
+  // Highest notification id the viewer had already seen BEFORE opening the inbox
+  // this time — anything newer is badged "New" for this viewing.
+  const [newBaseline, setNewBaseline] = useState(0);
   const lastSeenNotifRef = useRef<number>(0);
   const knownLatestNotifRef = useRef<number>(-1);
   // Postal code of the current viewer, so ward-scoped councillor alerts only
@@ -309,6 +312,7 @@ export default function GuestDashboard() {
   // (clears the green/bell alert state).
   useEffect(() => {
     if (!showNotifs) return;
+    setNewBaseline(lastSeenNotifRef.current); // freeze the "already seen" line before this open marks all seen
     let cancelled = false;
     setNotifLoading(true);
     getAuthenticatedBackend().notifications
@@ -2666,14 +2670,18 @@ export default function GuestDashboard() {
                   <div className="space-y-3">
                     {notifItems.map((n) => {
                       const tab = notifTab(n);
+                      const isNew = Number(n.id) > newBaseline;
                       return (
                       <div
                         key={n.id}
                         onClick={() => { if (tab) openNotif(n); }}
-                        className={`rounded-xl border border-border border-l-4 border-l-yellow-400 bg-muted/30 p-4 ${tab ? "cursor-pointer hover:bg-muted/50 transition-colors" : ""}`}
+                        className={`rounded-xl border border-border border-l-4 p-4 ${isNew ? "border-l-yellow-400 bg-yellow-50 dark:bg-yellow-400/10" : "border-l-muted-foreground/30 bg-muted/20 opacity-75"} ${tab ? "cursor-pointer hover:bg-muted/50 transition-colors" : ""}`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <p className="text-lg font-bold text-foreground leading-snug">{n.title}</p>
+                          <p className="text-lg font-bold text-foreground leading-snug flex items-center gap-2 flex-wrap">
+                            {isNew && <span className="inline-block shrink-0 rounded bg-yellow-400 text-black text-[10px] font-extrabold uppercase tracking-wide px-1.5 py-0.5">New</span>}
+                            <span>{n.title}</span>
+                          </p>
                           <span className="text-xs shrink-0 text-muted-foreground">{notifTimeAgo(n.createdAt)}</span>
                         </div>
                         {n.body && <p className="text-base mt-1.5 text-foreground/90 whitespace-pre-wrap leading-relaxed">{n.body}</p>}

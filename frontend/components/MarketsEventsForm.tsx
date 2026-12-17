@@ -179,7 +179,7 @@ export default function MarketsEventsForm({ marketsEventsId, onClose }: MarketsE
 
         <div className="space-y-1">
           <Label>Image</Label>
-          <ImageUpload label="Market / Event image" onImageUploaded={(url) => setImageUrl(url)} />
+          <ImageUpload label="Market / Event image" imageUrl={imageUrl} onImageUploaded={(url) => setImageUrl(url)} />
           {imageUrl ? <p className="text-xs text-muted-foreground">Image attached.</p> : null}
         </div>
 
