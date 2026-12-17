@@ -209,6 +209,20 @@ export default function GuestDashboard() {
   const searchParams = useSearchParams();
   const [showNotifs, setShowNotifs] = useState(false);
   const [notifItems, setNotifItems] = useState<NotifItem[]>([]);
+  // Real Estate tab total (agencies), excluding any test-named agency (e.g.
+  // "Test Real Estate"). Loaded for both Guest and Local — not location-based.
+  const [realEstateCount, setRealEstateCount] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    getAuthenticatedBackend().estate.publicAgencies()
+      .then((r: any) => {
+        if (cancelled) return;
+        const list = (r?.agencies || []) as any[];
+        setRealEstateCount(list.filter((a) => !/^\s*test(?![a-z])/i.test(a?.name || "")).length);
+      })
+      .catch(() => { if (!cancelled) setRealEstateCount(0); });
+    return () => { cancelled = true; };
+  }, []);
   const [notifLoading, setNotifLoading] = useState(false);
   // Unread-alert badge + notification sound (while the app is open).
   const [hasUnreadNotif, setHasUnreadNotif] = useState(false);
@@ -1671,7 +1685,7 @@ export default function GuestDashboard() {
               <TabsTrigger value="marketsevents" className={GREEN_TAB}>Markets/​Events ({marketsEventsServices.length})</TabsTrigger>
               <TabsTrigger value="services" className={GREEN_TAB}>Business/​Services ({bizServices.length})</TabsTrigger>
               <TabsTrigger value="retail" className={GREEN_TAB}>Retail/​Shops ({retailServices.length})</TabsTrigger>
-              <TabsTrigger value="realestate" className={GREEN_TAB}>Real Estate</TabsTrigger>
+              <TabsTrigger value="realestate" className={GREEN_TAB}>Real Estate ({realEstateCount})</TabsTrigger>
               {isLocalMode && SHOW_LOCAL_ACCOMMODATION_TAB && (
                 <TabsTrigger value="accommodation" className={GREEN_TAB}>Accommodation/​Caravan Parks ({localAccommodations.length})</TabsTrigger>
               )}
