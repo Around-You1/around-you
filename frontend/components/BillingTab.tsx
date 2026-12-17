@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import ImageUpload from "../components/ImageUpload";
 import AccountantsCard from "../components/AccountantsCard";
 import { getAuthenticatedBackend } from "../lib/backend";
+import { API_BASE_URL } from "@/backend/client";
 import { BOOKINGS_ENABLED } from "../lib/features";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -41,6 +42,8 @@ interface Invoice {
   billable: boolean;
   partnerExists?: boolean;
   partnerSuspended?: boolean;
+  billContactNumber?: string;
+  pdfToken?: string;
 }
 
 interface Commission {
@@ -855,6 +858,34 @@ export default function BillingTab() {
     } catch { /* non-fatal */ }
   };
 
+  // Normalise a stored SA contact number to wa.me E.164 digits (no +).
+  const waNumber = (raw?: string) => {
+    const d = (raw || "").replace(/\D/g, "");
+    if (!d) return "";
+    if (d.startsWith("27")) return d;
+    if (d.startsWith("0")) return "27" + d.slice(1);
+    if (d.length === 9) return "27" + d;
+    return d;
+  };
+
+  // Open WhatsApp (app or Web) pre-addressed to the partner with a ready message
+  // and a secure link to their invoice PDF. The billing user reviews and sends.
+  const handleWhatsApp = (v: Invoice) => {
+    const num = waNumber(v.billContactNumber);
+    const url = `${API_BASE_URL}/billing/invoice/pdf?id=${v.id}&token=${v.pdfToken || ""}`;
+    const msg =
+      `Good day ${v.billName || "there"},\n\n` +
+      `Please find your Around You invoice ${v.invoiceNumber} for ${rand(v.totalCents)} here:\n${url}\n\n` +
+      `Payment is by EFT to the banking details shown on the invoice. Thank you!\n\u2014 Around You`;
+    const wa = num
+      ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    if (!num) {
+      toast({ title: "No number on file", description: "Opening WhatsApp \u2014 choose the contact to send to." });
+    }
+    window.open(wa, "_blank");
+  };
+
   const handleResend = async (invoiceId: number) => {
     setResendingId(invoiceId);
     try {
@@ -1234,6 +1265,12 @@ export default function BillingTab() {
                       <td className="py-2 pr-3">{v.issuedAt}</td>
                       <td className="py-2 pr-3">
                         <div className="flex flex-wrap gap-2">
+                          <Button variant="outline" size="sm"
+                            className="text-green-700 border-green-600/40 hover:bg-green-600/10 dark:text-green-400"
+                            onClick={() => handleWhatsApp(v)}
+                            title={v.billContactNumber ? `Send on WhatsApp to ${v.billContactNumber}` : "No number on file \u2014 pick a contact in WhatsApp"}>
+                            WhatsApp
+                          </Button>
                           <Button variant="outline" size="sm" disabled={copyingId === v.id}
                             onClick={() => handleCopyToMe(v.id)}>
                             {copyingId === v.id ? "Sending…" : "Copy to me"}

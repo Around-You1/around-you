@@ -378,6 +378,8 @@ func main() {
 	r.auth("POST /accounts/invoice-status", httpx.Body(billing.SetInvoiceStatus))
 	r.auth("GET /accounts/commissions", httpx.Empty(billing.AccountsCommissions))
 	r.auth("GET /accounts/bookings", httpx.Empty(billing.AccountsBookings))
+	// Public, token-signed invoice PDF link (opened from WhatsApp) — no session.
+	r.public("GET /billing/invoice/pdf", invoicePDFPublicHandler())
 	// Scheduler-triggered monthly billing run — token-protected, not user auth.
 	mux.Handle("POST /billing/run", billingRunHandler())
 	// Scheduler-triggered monthly rep-invoice run (the 5th) — same shared token.
@@ -593,6 +595,30 @@ func writeErr(w http.ResponseWriter, err error) {
 		"code":    errs.CodeString(e.Code),
 		"message": e.Message,
 	})
+}
+
+// invoicePDFPublicHandler serves a single invoice as a PDF over a public,
+// token-signed link (no user session). The token ties the link to one invoice
+// id, so links cannot be enumerated. Opened by the partner from the WhatsApp
+// message the billing team sends.
+func invoicePDFPublicHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, req *http.Request) {
+		id, err := strconv.ParseInt(req.URL.Query().Get("id"), 10, 64)
+		if err != nil || id <= 0 || !billing.VerifyInvoicePDFToken(id, req.URL.Query().Get("token")) {
+			http.Error(w, "invalid or expired invoice link", http.StatusForbidden)
+			return
+		}
+		pdf, name, err := billing.InvoicePDFByID(req.Context(), id)
+		if err != nil {
+			http.Error(w, "invoice not found", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", "inline; filename=\""+name+"\"")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(pdf)
+	}
 }
 
 // billingRunHandler triggers the monthly billing run. A scheduler (e.g. a

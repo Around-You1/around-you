@@ -109,6 +109,8 @@ type Invoice struct {
 	Billable      bool   `json:"billable"` // belongs to a real (non-test) rep — the billing view hides the rest
 	PartnerExists    bool `json:"partnerExists"`    // the partner still exists (not deleted/archived)
 	PartnerSuspended bool `json:"partnerSuspended"` // the partner is currently suspended
+	BillContactNumber string `json:"billContactNumber"` // partner contact number, for the WhatsApp send link
+	PdfToken          string `json:"pdfToken"`           // token for the public invoice-PDF link
 }
 
 // partnerTable maps a partner_type to its table name. The set is a fixed
@@ -1204,7 +1206,15 @@ func ListInvoices(ctx context.Context) ([]Invoice, error) {
 		         WHEN 'accommodation' THEN (SELECT suspended FROM accommodations  WHERE id = i.partner_id)
 		         WHEN 'estate_agency' THEN (SELECT suspended FROM estate_agencies WHERE id = i.partner_id)
 		         WHEN 'estate_agent'  THEN (SELECT suspended FROM estate_agents   WHERE id = i.partner_id)
-		       END), false)
+		       END), false),
+		       COALESCE((CASE i.partner_type
+		         WHEN 'restaurant'    THEN (SELECT official_contact_number FROM restaurants     WHERE id = i.partner_id)
+		         WHEN 'service'       THEN (SELECT official_contact_number FROM services        WHERE id = i.partner_id)
+		         WHEN 'attraction'    THEN (SELECT official_contact_number FROM attractions     WHERE id = i.partner_id)
+		         WHEN 'accommodation' THEN (SELECT official_contact_number FROM accommodations  WHERE id = i.partner_id)
+		         WHEN 'estate_agency' THEN (SELECT official_contact_number FROM estate_agencies WHERE id = i.partner_id)
+		         WHEN 'estate_agent'  THEN (SELECT official_contact_number FROM estate_agents   WHERE id = i.partner_id)
+		       END), '')
 		FROM invoice i ORDER BY i.issued_at DESC, i.id DESC`)
 	if err != nil {
 		return nil, err
@@ -1217,7 +1227,7 @@ func ListInvoices(ctx context.Context) ([]Invoice, error) {
 		var currentRep string
 		if err := rows.Scan(&v.ID, &v.InvoiceNumber, &v.PartnerType, &v.PartnerID,
 			&v.BillName, &v.RepCode, &v.PeriodStart, &v.PeriodEnd,
-			&v.TotalCents, &v.Status, &v.IssuedAt, &v.DueAt, &v.PaidAt, &currentRep, &v.PartnerExists, &v.PartnerSuspended); err != nil {
+			&v.TotalCents, &v.Status, &v.IssuedAt, &v.DueAt, &v.PaidAt, &currentRep, &v.PartnerExists, &v.PartnerSuspended, &v.BillContactNumber); err != nil {
 			return nil, err
 		}
 		// Billable is judged on the partner's CURRENT profile rep, not the rep
@@ -1227,6 +1237,7 @@ func ListInvoices(ctx context.Context) ([]Invoice, error) {
 		// partner record is gone. Complimentary/no-rep and test-rep partners are
 		// excluded.
 		v.Billable = strings.TrimSpace(currentRep) != "" && !isTestRep(currentRep)
+		v.PdfToken = InvoicePDFToken(v.ID)
 		out = append(out, v)
 	}
 	return out, rows.Err()

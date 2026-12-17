@@ -78,6 +78,17 @@ func RunMonthlyBilling(ctx context.Context) (int, error) {
 	return billingcore.RunMonthlyBilling(ctx)
 }
 
+// InvoicePDFByID wraps the internal invoice-PDF builder for the public,
+// token-signed PDF link (opened from the WhatsApp send flow).
+func InvoicePDFByID(ctx context.Context, id int64) ([]byte, string, error) {
+	return billingcore.InvoicePDFByID(ctx, id)
+}
+
+// VerifyInvoicePDFToken wraps the internal token check for that public link.
+func VerifyInvoicePDFToken(id int64, token string) bool {
+	return billingcore.VerifyInvoicePDFToken(id, token)
+}
+
 type StatementRequest struct {
 	Period string `query:"period"` // "YYYY-MM"; defaults to the current month
 }

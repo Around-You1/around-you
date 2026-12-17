@@ -22,6 +22,10 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "") ||
   "http://localhost:4000";
 
+// Absolute base URL of the Go backend, for building direct browser links
+// (e.g. the public, token-signed invoice PDF opened from WhatsApp).
+export const API_BASE_URL = BASE_URL;
+
 type Query = Record<string, string | number | boolean | undefined | null>;
 
 interface RequestOpts {
