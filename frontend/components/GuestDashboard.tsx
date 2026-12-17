@@ -203,7 +203,21 @@ export default function GuestDashboard() {
   const signOutAnchorRef = useRef<HTMLDivElement>(null);
   // Push notifications opt-in (deals & lucky-draw alerts).
   const [pushOn, setPushOn] = useState(false);
-  useEffect(() => { isPushEnabled().then(setPushOn); }, []);
+  useEffect(() => {
+    isPushEnabled().then((on) => {
+      setPushOn(on);
+      // Self-heal: if this device already granted alerts, silently re-validate
+      // and re-send the subscription to the backend. This recovers a device that
+      // shows as "subscribed" locally but has stopped receiving pushes — e.g. the
+      // server lost its subscription, or the VAPID key was set/rotated after the
+      // user first subscribed (enablePushNotifications drops a stale-key
+      // subscription and re-subscribes under the current key). It never prompts
+      // when permission is already granted, so it is safe to run on load.
+      if (on && typeof Notification !== "undefined" && Notification.permission === "granted") {
+        enablePushNotifications().catch(() => {});
+      }
+    });
+  }, []);
 
   // In-app notifications inbox (opened from a tapped push, or the Messages button).
   const searchParams = useSearchParams();
