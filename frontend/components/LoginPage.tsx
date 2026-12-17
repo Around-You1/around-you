@@ -315,14 +315,17 @@ function AlertsIntroNote() {
         </summary>
         <ol style={{ color: "var(--foreground)", fontSize: "0.95rem", lineHeight: 1.6, margin: "8px 0 0", paddingLeft: 20 }}>
           <li>Tap <strong>Enter</strong> below to go into the app.</li>
-          <li>Tap the <strong>🔔 Turn on Alerts</strong> button.</li>
+          <li>Under the yellow <strong>Messages &amp; Alerts</strong> button, tap the red <strong>🔔 Turn on Alerts</strong> button.</li>
           <li>When your phone asks, tap <strong>Allow</strong>.</li>
-          <li>Done! New deals, markets &amp; events and lucky-draw wins arrive straight to your phone.</li>
-          <li>Tap the bright yellow <strong>Messages &amp; Alerts</strong> button any time to read them.</li>
+          <li>Done! New deals, markets &amp; events and lucky-draw wins arrive straight to your phone — tap <strong>Messages &amp; Alerts</strong> any time to read them.</li>
         </ol>
         <p style={{ color: "var(--muted-foreground)", fontSize: "0.85rem", lineHeight: 1.5, margin: "8px 0 0" }}>
-          <strong>On an iPhone:</strong> first tap <strong>Share</strong> (⬆️) in Safari, choose <strong>Add to Home Screen</strong>, then open Around You from your Home Screen and tap <strong>Turn on Alerts</strong>.
+          <strong>Don&apos;t see the 🔔 Turn on Alerts button?</strong> Your alerts may already be on — or add Around You to your Home Screen first, then it appears:
         </p>
+        <ul style={{ color: "var(--muted-foreground)", fontSize: "0.85rem", lineHeight: 1.5, margin: "4px 0 0", paddingLeft: 20 }}>
+          <li><strong>Android:</strong> tap <strong>Android</strong> above (or your browser menu → Add to Home screen), open Around You from your Home Screen, then tap <strong>🔔 Turn on Alerts</strong>.</li>
+          <li><strong>iPhone:</strong> tap <strong>Share</strong> (⬆️) in Safari → <strong>Add to Home Screen</strong>, open Around You from your Home Screen, then tap <strong>🔔 Turn on Alerts</strong>.</li>
+        </ul>
       </details>
     </div>
   );
