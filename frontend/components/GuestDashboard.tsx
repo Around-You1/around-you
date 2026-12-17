@@ -54,6 +54,10 @@ const SHOW_OPTED_OUT = false;
 // (not in use for now). Flip to true to reinstate the tab and its listings.
 const SHOW_LOCAL_ACCOMMODATION_TAB = false;
 
+// Temporarily hidden: the "Bookings / Pre-Orders I have made" button on the
+// Local + Guest dashboards. Flip to true to reinstate it.
+const SHOW_MY_BOOKINGS_BUTTON = false;
+
 function OptedOut() {
   return <span className="text-sm text-muted-foreground italic">{FALLBACK}</span>;
 }
@@ -1689,7 +1693,7 @@ export default function GuestDashboard() {
         )}
 
         <div className="space-y-3">
-          {BOOKINGS_ANY_ENABLED && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
+          {BOOKINGS_ANY_ENABLED && SHOW_MY_BOOKINGS_BUTTON && <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyBookings(true)}>Bookings / Pre-Orders I have made</Button>}
           <Button className="w-full bg-brand hover:bg-brand/90 text-brand-foreground font-semibold" onClick={() => setShowMyStamps(true)}>My Stamp Cards</Button>
 
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); fireEvent("category_view", { entityType: v }); setTimeout(() => signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} className="w-full space-y-2">
