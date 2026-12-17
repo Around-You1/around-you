@@ -914,22 +914,6 @@ export default function GuestDashboard() {
                                 {(service as any).pboNumber && <span>PBO: {(service as any).pboNumber}</span>}
                               </div>
                             )}
-                            {isMarketsEvents && (service.address || service.area) && (
-                              <div className="space-y-1">
-                                <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                                  <MapPin className="h-3.5 w-3.5 text-brand flex-shrink-0 mt-0.5" />
-                                  <span>{[service.address, service.area, service.province].filter(Boolean).join(", ")}</span>
-                                </div>
-                                <a
-                                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([service.address, service.area, service.province].filter(Boolean).join(", "))}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
-                                >
-                                  <Navigation className="h-4 w-4" /> Directions
-                                </a>
-                              </div>
-                            )}
 
                             {false && (
                             <StarRating
@@ -1170,10 +1154,35 @@ export default function GuestDashboard() {
                             <HideWhenOptedOut><Collapsible>
                               <CollapsibleTrigger className={triggerClass}>
                                 <ChevronDown className="h-4 w-4" />
-                                Contact
+                                {isMarketsEvents ? "Contact the Organizer" : "Contact"}
                               </CollapsibleTrigger>
                               <CollapsibleContent className={`${contentClass} text-sm space-y-1`}>
-                                {service.contactNumber ? (
+                                {isMarketsEvents ? (
+                                  ((service as any).contactOrganizerName || (service as any).contactOrganizerNumber) ? (
+                                    <>
+                                      {(service as any).contactOrganizerName && (
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-muted-foreground">Name:</span>
+                                          <span className="text-foreground">{(service as any).contactOrganizerName}</span>
+                                        </div>
+                                      )}
+                                      {(service as any).contactOrganizerNumber && (
+                                        <>
+                                          <div className="flex items-center justify-between">
+                                            <span className="text-muted-foreground">Contact Number:</span>
+                                            <a href={`tel:${(service as any).contactOrganizerNumber}`} className="text-foreground hover:underline flex items-center gap-1">
+                                              <Phone className="h-3 w-3" />
+                                              {(service as any).contactOrganizerNumber}
+                                            </a>
+                                          </div>
+                                          <WhatsAppButton number={(service as any).contactOrganizerNumber} className="mt-2" />
+                                        </>
+                                      )}
+                                    </>
+                                  ) : (
+                                    fallbackSpan
+                                  )
+                                ) : service.contactNumber ? (
                                   <>
                                     <div className="flex items-center justify-between">
                                       <span className="text-muted-foreground">Contact Number:</span>
