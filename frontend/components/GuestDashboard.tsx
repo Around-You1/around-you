@@ -1224,11 +1224,11 @@ export default function GuestDashboard() {
   const messagesAlertsButton = (
     <div className="space-y-2">
       <Button
-        variant={hasUnreadNotif ? "default" : "outline"}
-        className={hasUnreadNotif ? "w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold animate-ay-blink" : "w-full border-brand text-red-600 hover:bg-brand/10"}
+        variant="default"
+        className={hasUnreadNotif ? "w-full bg-yellow-400 hover:bg-yellow-500 text-black font-semibold animate-ay-blink" : "w-full bg-yellow-400 hover:bg-yellow-500 text-black font-semibold"}
         onClick={() => setShowNotifs(true)}
       >
-        {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-white" />}Messages &amp; Alerts
+        {hasUnreadNotif && <Bell className="w-4 h-4 mr-2 text-black" />}Messages &amp; Alerts
       </Button>
 
       {/* Attached "turn on alerts" prompt — shows only while phone alerts are OFF,
@@ -2616,43 +2616,46 @@ export default function GuestDashboard() {
         )}
         {showMyBookings && <MyBookingsModal onClose={() => setShowMyBookings(false)} />}
         {showMyStamps && <MyStampCardsModal onClose={() => setShowMyStamps(false)} isLocal={isLocalMode} />}
-        {showNotifs && (
+{showNotifs && (
           <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowNotifs(false)}>
-            <Card className="w-full max-w-md max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-              <CardContent className="p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold">📣 Messages &amp; Alerts</h3>
-                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setShowNotifs(false)} aria-label="Close">✕</Button>
+            <Card className="w-full max-w-md max-h-[85vh] overflow-y-auto border-t-8 border-t-yellow-400 rounded-2xl" onClick={(e) => e.stopPropagation()}>
+              <CardContent className="p-5 space-y-4">
+                <div className="relative flex flex-col items-center text-center gap-2">
+                  <Button variant="ghost" size="sm" className="absolute right-0 top-0 h-8 w-8 p-0 text-lg" onClick={() => setShowNotifs(false)} aria-label="Close">✕</Button>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/around-you-logo.png" alt="Around You" className="h-14 w-auto" />
+                  <h3 className="text-xl font-extrabold">📣 Messages &amp; Alerts</h3>
                 </div>
                 {notifLoading ? (
-                  <p className="text-sm text-center text-muted-foreground py-6">Loading…</p>
+                  <p className="text-base text-center text-muted-foreground py-6">Loading…</p>
                 ) : notifItems.length === 0 ? (
-                  <p className="text-sm text-center text-muted-foreground py-6">No messages yet.</p>
+                  <p className="text-base text-center text-muted-foreground py-6">No messages yet.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {notifItems.map((n) => {
                       const tab = notifTab(n);
                       return (
                       <div
                         key={n.id}
                         onClick={() => { if (tab) openNotif(n); }}
-                        className={`rounded-xl border border-brand/20 bg-brand/5 p-3 ${tab ? "cursor-pointer hover:bg-brand/10 transition-colors" : ""}`}
+                        className={`rounded-xl border border-border border-l-4 border-l-yellow-400 bg-muted/30 p-4 ${tab ? "cursor-pointer hover:bg-muted/50 transition-colors" : ""}`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <p className="text-sm font-bold text-foreground">{n.title}</p>
+                          <p className="text-lg font-bold text-foreground leading-snug">{n.title}</p>
                           <span className="text-xs shrink-0 text-muted-foreground">{notifTimeAgo(n.createdAt)}</span>
                         </div>
-                        {n.body && <p className="text-sm mt-1 text-muted-foreground whitespace-pre-wrap">{n.body}</p>}
+                        {n.body && <p className="text-base mt-1.5 text-foreground/90 whitespace-pre-wrap leading-relaxed">{n.body}</p>}
                         {Array.isArray(n.images) && n.images.length > 0 && (
                           <div className="flex gap-2 flex-wrap mt-2">
                             {n.images.map((src, i) => (
+                              // eslint-disable-next-line @next/next/no-img-element
                               <a key={i} href={src} target="_blank" rel="noreferrer" className="block" onClick={(e) => e.stopPropagation()}>
-                                <img src={src} alt="" className="w-20 h-20 object-cover rounded-lg border border-brand/20" />
+                                <img src={src} alt="" className="w-24 h-24 object-cover rounded-lg border border-border" />
                               </a>
                             ))}
                           </div>
                         )}
-                        {tab && <p className="text-xs font-bold text-brand mt-2">Tap to see it &rarr;</p>}
+                        {tab && <p className="text-sm font-bold text-brand mt-2">Tap to see it &rarr;</p>}
                       </div>
                       );
                     })}

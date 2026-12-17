@@ -309,6 +309,21 @@ function AlertsIntroNote() {
       <p style={{ color: "var(--foreground)", fontSize: "0.85rem", lineHeight: 1.45, margin: "6px 0 0" }}>
         Be first to see new deals only on this app, markets &amp; events and lucky-draw wins &mdash; we send an alert straight to your phone, with a reminder so you never miss out.
       </p>
+      <details style={{ marginTop: 12 }}>
+        <summary style={{ cursor: "pointer", color: LUMO, fontSize: "1rem", fontWeight: 800 }}>
+          How To
+        </summary>
+        <ol style={{ color: "var(--foreground)", fontSize: "0.95rem", lineHeight: 1.6, margin: "8px 0 0", paddingLeft: 20 }}>
+          <li>Tap <strong>Enter</strong> below to go into the app.</li>
+          <li>Tap the <strong>🔔 Turn on Alerts</strong> button.</li>
+          <li>When your phone asks, tap <strong>Allow</strong>.</li>
+          <li>Done! New deals, markets &amp; events and lucky-draw wins arrive straight to your phone.</li>
+          <li>Tap the bright yellow <strong>Messages &amp; Alerts</strong> button any time to read them.</li>
+        </ol>
+        <p style={{ color: "var(--muted-foreground)", fontSize: "0.85rem", lineHeight: 1.5, margin: "8px 0 0" }}>
+          <strong>On an iPhone:</strong> first tap <strong>Share</strong> (⬆️) in Safari, choose <strong>Add to Home Screen</strong>, then open Around You from your Home Screen and tap <strong>Turn on Alerts</strong>.
+        </p>
+      </details>
     </div>
   );
 }
