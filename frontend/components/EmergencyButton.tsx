@@ -188,14 +188,14 @@ export default function EmergencyButton({
         style={{ background: "#D21E1E", padding: "14px 16px", fontSize: 17, boxShadow: "0 2px 10px rgba(210,30,30,0.35)" }}
       >
         <Siren className="h-5 w-5" />
-        Emergency
+        Emergency Call
       </button>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ background: "rgba(0,0,0,0.55)" }} onClick={() => setOpen(false)}>
           <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden" style={{ maxHeight: "88vh", display: "flex", flexDirection: "column" }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 py-3" style={{ background: "#D21E1E", color: "#fff" }}>
-              <div className="flex items-center gap-2 font-extrabold text-lg"><Siren className="h-5 w-5" /> Emergency Contacts</div>
+              <div className="flex items-center gap-2 font-extrabold text-lg"><Siren className="h-5 w-5" /> Make an Emergency Call</div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
 
