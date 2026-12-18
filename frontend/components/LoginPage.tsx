@@ -837,7 +837,7 @@ export default function LoginPage() {
             Learn More …
           </button>
 
-          <EmergencyButton onOpen={() => { try { backend.events.record({ eventType: "category_view", entityType: "emergency", actorType: "local" }); } catch { /* ignore */ } }} />
+          <EmergencyButton onOpen={() => { try { backend.events.record({ eventType: "emergency_open", entityType: "emergency", actorType: "local" }); } catch { /* ignore */ } }} />
           </>
           )}
 

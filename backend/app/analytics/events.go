@@ -175,8 +175,9 @@ type CategoryClick struct {
 }
 
 type CategoryClicksResponse struct {
-	Categories []CategoryClick `json:"categories"` // highest first
-	Total      int             `json:"total"`
+	Categories      []CategoryClick `json:"categories"`      // highest first
+	Total           int             `json:"total"`
+	EmergencyClicks int             `json:"emergencyClicks"` // landing-page Emergency opens (event_type 'emergency_open')
 }
 
 // CategoryClicks returns, across ALL users and since launch, category
@@ -238,5 +239,9 @@ func CategoryClicks(ctx context.Context) (*CategoryClicksResponse, error) {
 		}
 		resp.Categories = append(resp.Categories, CategoryClick{Category: r.cat, Count: r.n, Pct: pct})
 	}
+	// Emergency-button opens from the landing page (its own metric, kept out of
+	// the category-click buckets above).
+	_ = appdb.SQLDB.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM events WHERE event_type = 'emergency_open'`).Scan(&resp.EmergencyClicks)
 	return resp, nil
 }

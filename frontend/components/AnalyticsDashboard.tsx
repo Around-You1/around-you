@@ -115,6 +115,7 @@ interface CategoryClick {
 interface CategoryClicksResponse {
   categories: CategoryClick[];
   total: number;
+  emergencyClicks?: number;
 }
 const CATEGORY_LABELS: Record<string, string> = {
   restaurants: "Restaurants/Takeaways",
@@ -1528,6 +1529,18 @@ export default function AnalyticsDashboard() {
                 ))}
               </div>
             </>
+          )}
+        </Section>
+
+        <Section title="Emergency clicks">
+          {!categoryClicks ? (
+            <Pending loading={loading} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              The red <span className="font-semibold text-foreground">Emergency</span> button has been opened from the landing page{" "}
+              <span className="font-semibold text-foreground tabular-nums">{categoryClicks.emergencyClicks ?? 0}</span>{" "}
+              time{(categoryClicks.emergencyClicks ?? 0) === 1 ? "" : "s"} — these are people who used Emergency without signing in.
+            </p>
           )}
         </Section>
 
