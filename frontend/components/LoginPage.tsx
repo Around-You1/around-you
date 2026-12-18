@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/use-toast";
 import backend from "~backend/client";
 import { SA_PROVINCES } from "../lib/saRegions";
 import AppLogo from "../components/AppLogo";
+import EmergencyButton from "../components/EmergencyButton";
 import InfoSquares from "../components/InfoSquares";
 import { supabase } from "../lib/supabase";
 import { useTutorial } from "../components/tutorial/TutorialProvider";
@@ -836,18 +837,7 @@ export default function LoginPage() {
             Learn More …
           </button>
 
-          <a
-            href="/emergency.html"
-            className="touch-manipulation"
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-              width: "100%", minHeight: 52,
-              background: "#dc2626", color: "#ffffff", borderRadius: 12,
-              fontWeight: 800, fontSize: "1.05rem", textDecoration: "none", letterSpacing: "0.02em",
-            }}
-          >
-            <span aria-hidden="true">🆘</span> Emergency Numbers
-          </a>
+          <EmergencyButton onOpen={() => { try { backend.events.record({ eventType: "category_view", entityType: "emergency", actorType: "local" }); } catch { /* ignore */ } }} />
           </>
           )}
 

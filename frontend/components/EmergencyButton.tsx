@@ -72,9 +72,11 @@ function plusCode(lat: number, lng: number): string {
 export default function EmergencyButton({
   postalCode,
   accommodationId,
+  onOpen,
 }: {
   postalCode?: string;
   accommodationId?: number;
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [myNums, setMyNums] = useState<MyNum[]>([]);
@@ -181,7 +183,7 @@ export default function EmergencyButton({
 
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setOpen(true); onOpen?.(); }}
         className="w-full flex items-center justify-center gap-2 rounded-lg font-extrabold text-white"
         style={{ background: "#D21E1E", padding: "14px 16px", fontSize: 17, boxShadow: "0 2px 10px rgba(210,30,30,0.35)" }}
       >
