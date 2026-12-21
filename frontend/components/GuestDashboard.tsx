@@ -137,6 +137,10 @@ function notifTab(n: { url?: string }): string {
   try { return new URL(n.url || "", "https://a.invalid").searchParams.get("tab") || ""; } catch { return ""; }
 }
 
+function notifFocus(n: { url?: string }): number {
+  try { return Number(new URL(n.url || "", "https://a.invalid").searchParams.get("focus")) || 0; } catch { return 0; }
+}
+
 function notifTimeAgo(iso: string): string {
   const t = Date.parse(iso);
   if (isNaN(t)) return "";
@@ -247,6 +251,9 @@ export default function GuestDashboard() {
   // Highest notification id the viewer had already seen BEFORE opening the inbox
   // this time — anything newer is badged "New" for this viewing.
   const [newBaseline, setNewBaseline] = useState(0);
+  // Event the user jumped to from a tapped alert (brief highlight ring + scroll target).
+  const [focusedEventId, setFocusedEventId] = useState<number>(0);
+  const autoOpenedRef = useRef(false);
   const lastSeenNotifRef = useRef<number>(0);
   const knownLatestNotifRef = useRef<number>(-1);
   // Postal code of the current viewer, so ward-scoped councillor alerts only
@@ -272,6 +279,11 @@ export default function GuestDashboard() {
         if (cancelled) return;
         const items = res?.notifications || [];
         const maxId = items.length ? Math.max(...items.map((n: any) => Number(n.id) || 0)) : 0;
+        if (!autoOpenedRef.current) {
+          autoOpenedRef.current = true;
+          // Opening the app (icon tap) while an alert is unread -> jump straight to the message.
+          if (maxId > lastSeenNotifRef.current) setShowNotifs(true);
+        }
         if (maxId > lastSeenNotifRef.current) {
           setHasUnreadNotif(true);
           try { (navigator as any).setAppBadge?.(1); } catch { /* ignore */ }
@@ -294,14 +306,17 @@ export default function GuestDashboard() {
   // auto-signs the device in (that is the counted sign-in), so here we only
   // open the inbox to show the message.
   useEffect(() => {
-    if (searchParams.get("notifications") === "1") setShowNotifs(true);
+    const fromPush = searchParams.get("from") === "push";
+    // A tapped phone alert / app icon opens the inbox straight away so the user
+    // lands on the actual message - no need to tap "Messages & Alerts".
+    if (searchParams.get("notifications") === "1" || fromPush) setShowNotifs(true);
     const t = searchParams.get("tab");
-    if (t) {
+    if (t && !fromPush) {
       setActiveTab(t);
       // Landing on a category via a tapped alert / deep-link counts as a category click.
       try { getAuthenticatedBackend().events.record({ eventType: "category_view", entityType: t, entityId: 0 }); } catch { /* ignore */ }
     }
-    if (searchParams.get("from") === "push") {
+    if (fromPush) {
       try { getAuthenticatedBackend().events.record({ eventType: "push_open", entityType: t || "notification", entityId: 0 }); } catch { /* ignore */ }
     }
     try { (navigator as any).clearAppBadge?.(); } catch { /* ignore */ }
@@ -376,11 +391,26 @@ export default function GuestDashboard() {
   const openNotif = (n: NotifItem) => {
     const tab = notifTab(n);
     if (!tab) return;
+    const fid = notifFocus(n);
     setShowNotifs(false);
     setActiveTab(tab);
     fireEvent("category_view", { entityType: tab });
-    setTimeout(() => { try { signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* ignore */ } }, 80);
+    setFocusedEventId(fid);
+    // Jump straight to the event the alert is about, not the top of the list.
+    setTimeout(() => {
+      try {
+        const el = fid ? document.getElementById("me-" + fid) : null;
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        else signOutAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch { /* ignore */ }
+    }, 160);
   };
+  // Clear the jump-to highlight ring a few seconds after it lands.
+  useEffect(() => {
+    if (!focusedEventId) return;
+    const h = setTimeout(() => setFocusedEventId(0), 3500);
+    return () => clearTimeout(h);
+  }, [focusedEventId]);
   const toggleCard = (key: string) => {
     if (!expandedCards.has(key)) {
       const [entityType, id] = key.split(":");
@@ -928,7 +958,7 @@ export default function GuestDashboard() {
     const retailSpecials: Array<{ type: string; audience: string; enabled: boolean; line1: string; line2: string }> =
       isRetail ? ((((service as any).specials) || []) as any[]).filter((sp) => sp && sp.enabled && sp.line1 && audienceOk(sp.audience)) : [];
     return (
-    <Card key={service.id} className="border-l-4 border-l-brand dark:bg-[#0e2638] dark:border-y-[#1e4a6b] dark:border-r-[#1e4a6b] hover:shadow-md transition-shadow active:scale-[0.98] transition-transform">
+    <Card key={service.id} id={entityType === "marketsevents" ? ("me-" + service.id) : undefined} className={`border-l-4 border-l-brand dark:bg-[#0e2638] dark:border-y-[#1e4a6b] dark:border-r-[#1e4a6b] hover:shadow-md transition-shadow active:scale-[0.98] transition-transform${entityType === "marketsevents" && focusedEventId === service.id ? " ring-2 ring-yellow-400 ring-offset-2" : ""}`}>
                       <CardContent className="px-3 py-1">
                         <div className="flex flex-col sm:flex-row gap-1.5">
                           <ImageCarousel
@@ -2668,7 +2698,12 @@ export default function GuestDashboard() {
                   <p className="text-base text-center text-muted-foreground py-6">No messages yet.</p>
                 ) : (
                   <div className="space-y-3">
-                    {notifItems.map((n) => {
+                    {[...notifItems].sort((a, b) => {
+                      const an = Number(a.id) > newBaseline, bn = Number(b.id) > newBaseline;
+                      if (an !== bn) return an ? -1 : 1;            // unread pinned to the top
+                      if (an) return Number(b.id) - Number(a.id);   // newest unread first
+                      return Number(a.id) - Number(b.id);           // read: oldest -> newest (latest at the bottom)
+                    }).map((n) => {
                       const tab = notifTab(n);
                       const isNew = Number(n.id) > newBaseline;
                       return (

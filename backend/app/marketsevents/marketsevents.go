@@ -235,7 +235,7 @@ func Create(ctx context.Context, req *CreateRequest) (*appdb.ServiceData, error)
 	// alert fires then.
 	_, _ = push.SendBroadcastScheduled(ctx, "New on Around You",
 		"New market / event: "+created.Name,
-		"/local-dashboard?tab=marketsevents&from=push",
+		"/local-dashboard?tab=marketsevents&focus="+strconv.FormatInt(created.ID, 10)+"&from=push",
 		created.EventEndAt, created.RemindAt)
 	moderation.ScanAndFlag(ctx, "partner_profile", "marketsevents", created.ID, created.Name, auth.ActorLabel(ctx),
 		moderation.NamedField{Name: "name", Value: created.Name},
