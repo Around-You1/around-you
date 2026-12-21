@@ -220,7 +220,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background p-6">
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-8 px-3 sm:px-6 overflow-x-clip">
         <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
             <h1 className="text-3xl sm:text-4xl font-bold text-foreground">Admin Dashboard</h1>

@@ -146,7 +146,7 @@ export default function RestaurantTab({ onUpdate }: RestaurantTabProps) {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2 justify-between">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
