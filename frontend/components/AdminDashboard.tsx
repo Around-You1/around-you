@@ -539,7 +539,7 @@ export default function AdminDashboard() {
                 </TabsList>
 
                 {/* Row 2: additional partner categories */}
-                <TabsList className="grid w-full h-auto! grid-cols-4 gap-1">
+                <TabsList className="grid w-full h-auto! grid-cols-2 sm:grid-cols-4 gap-1">
                   <TabsTrigger value="services" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Business/​Services{catBadge("service")}</TabsTrigger>
                   <TabsTrigger value="retail" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Retail/​Shops{catBadge("retail")}</TabsTrigger>
                   <TabsTrigger value="realestate" className="min-h-[44px] h-auto py-1.5 whitespace-normal leading-tight text-xs sm:text-sm touch-manipulation data-[state=active]:text-brand dark:data-[state=active]:text-brand">Real Estate{catBadge("estate")}</TabsTrigger>
