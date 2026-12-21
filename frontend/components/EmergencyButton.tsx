@@ -89,6 +89,7 @@ export default function EmergencyButton({
   const [geoStatus, setGeoStatus] = useState<GeoStatus>("idle");
   const [coords, setCoords] = useState<{ lat: string; lng: string } | null>(null);
   const [plus, setPlus] = useState("");
+  const [addr, setAddr] = useState("");  // best-effort nearest-area text (never required)
   const [copied, setCopied] = useState(false);
 
   // Which category panels are expanded (Ambulance / Public open by default).
@@ -116,7 +117,7 @@ export default function EmergencyButton({
 
   const getLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) { setGeoStatus("error"); return; }
-    setGeoStatus("locating"); setPlus("");
+    setGeoStatus("locating"); setPlus(""); setAddr("");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const lat = pos.coords.latitude.toFixed(6);
@@ -124,6 +125,18 @@ export default function EmergencyButton({
         setCoords({ lat, lng });
         setPlus(plusCode(pos.coords.latitude, pos.coords.longitude));
         setGeoStatus("ok");
+        // Best-effort nearest-area lookup. Runs AFTER the coordinates are already
+        // shown and never blocks them; if it is offline/blocked we just show coords.
+        fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: any) => {
+            if (!d) return;
+            const town = d.locality || d.city || "";
+            if (!town) return; // suppress province-only / too-vague results
+            const parts = [town, d.principalSubdivision].filter((x: string, i: number, a: string[]) => x && a.indexOf(x) === i);
+            setAddr(parts.join(", "));
+          })
+          .catch(() => { /* offline or blocked - coordinates are still shown above */ });
       },
       () => { setGeoStatus("denied"); },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
@@ -147,8 +160,9 @@ export default function EmergencyButton({
   const mapUrl = coords ? `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}` : "";
   const locText = () => {
     const lines: string[] = ["My emergency location:"];
-    if (plus) lines.push("Plus Code: " + plus);
-    if (coords) { lines.push("GPS: " + coords.lat + ", " + coords.lng); lines.push(mapUrl); }
+    if (addr) lines.push("Near: " + addr + " (approx)");
+    if (coords) { lines.push("GPS coordinates: " + coords.lat + ", " + coords.lng); lines.push(mapUrl); }
+    if (plus) lines.push("Google Plus Code: " + plus);
     return lines.join("\n");
   };
   const copyLoc = async () => {
@@ -225,17 +239,28 @@ export default function EmergencyButton({
 
                 {geoStatus === "ok" && (
                   <>
-                    {plus ? (
+                    {coords ? (
                       <>
-                        <div style={{ textAlign: "center", marginTop: 2 }}>
-                          <span ref={codeRef} className="ay-plus" style={{ display: "inline-block", whiteSpace: "nowrap", fontWeight: 400, lineHeight: 1.05, color: "#0a0a0a", letterSpacing: "0.01em" }}>{plus}</span>
+                        {addr && (
+                          <div className="text-center" style={{ marginTop: 2 }}>
+                            <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "#6b7280" }}>Nearest area (approximate)</div>
+                            <div className="text-base font-bold" style={{ color: "#0a0a0a" }}>{addr}</div>
+                          </div>
+                        )}
+                        <div className="mt-2 rounded-lg" style={{ background: "#fff5f5", border: "1px solid rgba(210,30,30,0.25)", padding: "8px 10px" }}>
+                          <div className="text-[11px] font-extrabold uppercase tracking-wide text-center" style={{ color: "#D21E1E" }}>GPS coordinates — read these to the operator</div>
+                          <div className="mt-1 text-center" style={{ fontVariantNumeric: "tabular-nums" }}>
+                            <div><span style={{ fontSize: 12, fontWeight: 600, color: "#6b7280" }}>Latitude </span><span style={{ fontSize: 22, fontWeight: 800, color: "#0a0a0a" }}>{coords.lat}</span></div>
+                            <div><span style={{ fontSize: 12, fontWeight: 600, color: "#6b7280" }}>Longitude </span><span style={{ fontSize: 22, fontWeight: 800, color: "#0a0a0a" }}>{coords.lng}</span></div>
+                          </div>
                         </div>
-                        <div className="text-center text-xs mt-1" style={{ color: "#6b7280" }}>Plus Code — say or send this to the operator (works in Google Maps)</div>
+                        {plus && (
+                          <div className="text-center text-xs mt-2" style={{ color: "#6b7280" }}>Google Plus Code (if they use Google Maps): <span style={{ fontWeight: 700, color: "#111" }}>{plus}</span></div>
+                        )}
                       </>
                     ) : (
                       <div className="text-sm font-semibold" style={{ color: "#111" }}>Location found.</div>
                     )}
-                    {coords && <div className="text-xs mt-1 text-center" style={{ color: "#9ca3af" }}>GPS {coords.lat}, {coords.lng}</div>}
                     <div className="flex gap-2 mt-2">
                       <button type="button" onClick={copyLoc} className="flex-1 flex items-center justify-center gap-1 rounded-md border font-bold text-sm" style={{ borderColor: catBorder, padding: "9px 8px", color: "#111" }}>
                         <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
