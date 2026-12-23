@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import XmasLoadingScene from "@/components/XmasLoadingScene";
 
 // A shared progress clock kept at module scope so the car stays CONTINUOUS across
 // the 2–3 quick remounts during start-up (auth check → chunk load → data fetch)
@@ -13,6 +14,12 @@ let animLast = 0;
 // screen (components/LoadingScreen), so the user sees one consistent, fast car
 // throughout instead of a spinner. Tuned to travel quickly; it unmounts the
 // moment the dashboard is ready.
+// 16-26 Dec: show the painted Father Christmas scene instead of the car.
+function isXmasSeason() {
+  const d = new Date();
+  return d.getMonth() === 11 && d.getDate() >= 16 && d.getDate() <= 26;
+}
+
 export default function BrandLoading() {
   const [pct, setPct] = useState(0);
 
@@ -38,6 +45,8 @@ export default function BrandLoading() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
+
+  if (isXmasSeason()) return <XmasLoadingScene p={pct / 100} />;
 
   return (
     <div className="ayl-wrap">
