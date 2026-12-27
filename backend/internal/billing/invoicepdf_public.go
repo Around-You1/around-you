@@ -42,7 +42,7 @@ func VerifyInvoicePDFToken(id int64, token string) bool {
 // contacted by WhatsApp with only a phone number), so it never fails on a
 // missing email.
 func InvoicePDFByID(ctx context.Context, id int64) ([]byte, string, error) {
-	var number, partnerType, billName, billHolding, billReg, billVat, email string
+	var number, partnerType, billName, billHolding, billReg, billVat, email, status string
 	var partnerID int64
 	var start, due time.Time
 	var totalCents int
@@ -50,9 +50,10 @@ func InvoicePDFByID(ctx context.Context, id int64) ([]byte, string, error) {
 		SELECT invoice_number, partner_type, partner_id,
 		       COALESCE(bill_name,''), COALESCE(bill_holding_company,''),
 		       COALESCE(bill_reg_number,''), COALESCE(bill_vat_number,''),
-		       COALESCE(bill_email,''), period_start, due_at, total_cents
+		       COALESCE(bill_email,''), period_start, due_at, total_cents,
+		       COALESCE(status,'')
 		FROM invoice WHERE id = $1`, id,
-	).Scan(&number, &partnerType, &partnerID, &billName, &billHolding, &billReg, &billVat, &email, &start, &due, &totalCents); err != nil {
+	).Scan(&number, &partnerType, &partnerID, &billName, &billHolding, &billReg, &billVat, &email, &start, &due, &totalCents, &status); err != nil {
 		return nil, "", err
 	}
 
@@ -83,6 +84,7 @@ func InvoicePDFByID(ctx context.Context, id int64) ([]byte, string, error) {
 	view := invoiceView{
 		Number: number, Date: start, Due: due,
 		Lines:    lines,
+		Paid:     status == "Paid",
 		BillName: firstNonEmpty(billHolding, billName), BillBusinessName: billName, BillReg: billReg, BillVat: billVat,
 		BillContactName: contactName, BillContactNumber: contactNumber, BillEmail: email,
 	}

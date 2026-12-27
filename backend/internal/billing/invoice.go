@@ -959,6 +959,7 @@ type invoiceView struct {
 	ItemCode, ItemDesc string
 	Cents              int
 	Lines              []invoiceLine
+	Paid               bool
 	// Bill-to (pulled from the partner's Official Use).
 	BillName, BillBusinessName, BillReg, BillVat, BillContactName, BillContactNumber, BillEmail string
 }

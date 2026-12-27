@@ -80,6 +80,10 @@ func buildInvoicePDF(s *InvoiceSettings, v invoiceView) []byte {
 	}
 	biz := firstNonEmpty(s.BusinessName, "Around You")
 	total := money(v.total())
+	balanceDue := total
+	if v.Paid {
+		balanceDue = money(0)
+	}
 
 	var c strings.Builder
 	draw := func(x, y float64, size int, bold bool, txt string) {
@@ -106,8 +110,16 @@ func buildInvoicePDF(s *InvoiceSettings, v invoiceView) []byte {
 	const L = 40.0
 	const R = 555.0
 
+	// --- Promo banner at the very top of every invoice. ---
+	promo := "We are expanding the app all the time. Something new is coming to your Partner Profile in the New Year - look out for it soon!"
+	py := 824.0
+	for _, ln := range wrapChars(promo, 90) {
+		drawC(L, py, 10, true, 0.13, 0.55, 0.13, ln)
+		py -= 13
+	}
+
 	// --- Header: business name + contact (left), address (right). ---
-	y := 800.0
+	y := 788.0
 	draw(L, y, 18, true, biz)
 	hy := y - 18
 	if strings.TrimSpace(s.ContactEmail) != "" {
@@ -118,7 +130,7 @@ func buildInvoicePDF(s *InvoiceSettings, v invoiceView) []byte {
 		draw(L, hy, 10, false, s.ContactPhone)
 		hy -= 12
 	}
-	ay := 800.0
+	ay := 788.0
 	for _, ln := range strings.Split(strings.TrimSpace(s.Address), "\n") {
 		if strings.TrimSpace(ln) == "" {
 			continue
@@ -152,7 +164,7 @@ func buildInvoicePDF(s *InvoiceSettings, v invoiceView) []byte {
 	drawC(L+115, metaY, 10, true, 0.224, 1.0, 0.078, v.Due.Format("02/Jan/2006"))
 	metaY -= 14
 	metaRow("Invoice Total", total)
-	metaRow("Balance Due", total)
+	metaRow("Balance Due", balanceDue)
 
 	bY := top
 	draw(320, bY, 10, true, firstNonEmpty(v.BillName, "Partner"))
@@ -205,7 +217,7 @@ func buildInvoicePDF(s *InvoiceSettings, v invoiceView) []byte {
 	}
 	tRow("Subtotal", total, false)
 	tRow("Total", total, true)
-	tRow("Balance Due", total, true)
+	tRow("Balance Due", balanceDue, true)
 	y -= 12
 
 	// --- Banking details. ---
@@ -226,6 +238,11 @@ func buildInvoicePDF(s *InvoiceSettings, v invoiceView) []byte {
 	for _, ln := range wrapChars(note, 95) {
 		draw(L, y, 9, false, ln)
 		y -= 11
+	}
+
+	if v.Paid {
+		// Large diagonal PAID stamp across the invoice (brand green).
+		fmt.Fprintf(&c, "q 0.13 0.55 0.13 rg BT /F2 76 Tf 0.906 0.423 -0.423 0.906 150 460 Tm (PAID) Tj ET 0 0 0 rg Q\n")
 	}
 
 	content := []byte(c.String())
