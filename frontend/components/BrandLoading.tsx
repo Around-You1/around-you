@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import XmasLoadingScene from "@/components/XmasLoadingScene";
+import NewYearLoadingScene from "@/components/NewYearLoadingScene";
 
 // A shared progress clock kept at module scope so the car stays CONTINUOUS across
 // the 2–3 quick remounts during start-up (auth check → chunk load → data fetch)
@@ -14,10 +15,14 @@ let animLast = 0;
 // screen (components/LoadingScreen), so the user sees one consistent, fast car
 // throughout instead of a spinner. Tuned to travel quickly; it unmounts the
 // moment the dashboard is ready.
-// 16-26 Dec: show the painted Father Christmas scene instead of the car.
-function isXmasSeason() {
+// Seasonal dashboard-entry loader: Father Christmas (16-26 Dec), Happy New Year
+// (27 Dec - 3 Jan), otherwise the car.
+function season(): "xmas" | "newyear" | "car" {
   const d = new Date();
-  return d.getMonth() === 11 && d.getDate() >= 16 && d.getDate() <= 26;
+  const m = d.getMonth(), day = d.getDate();
+  if (m === 11 && day >= 16 && day <= 27) return "xmas";
+  if ((m === 11 && day >= 28) || (m === 0 && day <= 3)) return "newyear";
+  return "car";
 }
 
 export default function BrandLoading() {
@@ -46,7 +51,9 @@ export default function BrandLoading() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  if (isXmasSeason()) return <XmasLoadingScene p={pct / 100} />;
+  const s = season();
+  if (s === "xmas") return <XmasLoadingScene p={pct / 100} />;
+  if (s === "newyear") return <NewYearLoadingScene p={pct / 100} />;
 
   return (
     <div className="ayl-wrap">
