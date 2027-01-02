@@ -15,6 +15,7 @@ import AddressDirectionsButton from "../components/AddressDirectionsButton";
 import WhatsAppButton from "../components/WhatsAppButton";
 import { getAuthenticatedBackend } from "../lib/backend";
 import { enablePushNotifications, isPushEnabled, getPushContext, type PushContext } from "../lib/push";
+import AlertsOptInModal from "../components/AlertsOptInModal";
 import { ToastAction } from "@/components/ui/toast";
 import { signOut } from "../lib/auth";
 import { getCurrentPosition } from "../lib/geolocation";
@@ -1335,6 +1336,7 @@ export default function GuestDashboard() {
             {messagesAlertsButton}
             <HelpAssistant isLocal={isLocalMode} />
             <AppInstallButtons />
+            <AlertsOptInModal pushOn={pushOn} pushCtx={pushCtx} onEnable={turnOnAlerts} />
           </div>
         ) : (
           <>
