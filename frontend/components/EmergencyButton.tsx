@@ -2,46 +2,38 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Phone, X, Siren, Trash2, ChevronDown, Copy, MapPin, MessageCircle } from "lucide-react";
+import { AREAS, DISTRICTS, nearestArea, nearestNsri, type Area } from "../lib/emergencyAreas";
 
 type Item = { label?: string; number: string; tel: string };
-type Group = { cat: string; sub: string; items: Item[] };
+type Group = { cat: string; sub: string; items: Item[]; open?: boolean };
 type MyNum = { name: string; number: string };
 
-// Curated St Helena Bay emergency numbers — the same set shown on the full-page
-// emergency guide (/emergency.html), so the in-app modal and the printable page
-// always match.
-const EMERGENCY_GROUPS: Group[] = [
-  { cat: "Ambulance", sub: "Public", items: [
-    { label: "Public ambulance", number: "10177", tel: "10177" },
-    { label: "Vredenburg Hospital", number: "022 709 7200", tel: "0227097200" },
-  ] },
-  { cat: "Ambulance", sub: "Private", items: [
-    { label: "ER24", number: "084 124", tel: "084124" },
-    { label: "Netcare 911", number: "082 911", tel: "082911" },
-  ] },
-  { cat: "Police", sub: "SAPS St Helena Bay", items: [
-    { number: "022 736 8060", tel: "0227368060" },
-    { number: "022 736 8061", tel: "0227368061" },
-    { number: "022 736 8073", tel: "0227368073" },
-    { label: "If busy", number: "082 443 8384", tel: "0824438384" },
-  ] },
-  { cat: "Fire", sub: "SBM Fire Services", items: [
-    { number: "022 713 1815", tel: "0227131815" },
-    { number: "086 007 3473", tel: "0860073473" },
-  ] },
-  { cat: "Emergency Vet", sub: "Langebaan and Vredenburg", items: [
-    { number: "063 112 8693", tel: "0631128693" },
-  ] },
-  { cat: "NSRI", sub: "Sea Rescue", items: [
-    { label: "Station Saldanha", number: "022 714 1726", tel: "0227141726" },
-    { label: "NSRI national", number: "087 094 9774", tel: "0870949774" },
-  ] },
-  { cat: "National", sub: "anywhere in SA", items: [
-    { label: "Police", number: "10111", tel: "10111" },
-    { label: "Ambulance", number: "10177", tel: "10177" },
-    { label: "Mobile emergency · works with no airtime or signal", number: "112", tel: "112" },
-  ] },
-];
+// Always-shown groups (work anywhere in SA). National leads and is open; private
+// ambulances and the support lines are always available. LOCAL, area-specific
+// numbers come from ../lib/emergencyAreas based on the caller's GPS location (or
+// the area they pick manually).
+const NATIONAL_GROUP: Group = { cat: "National", sub: "works anywhere in SA", open: true, items: [
+  { label: "Mobile emergency · works with no airtime or signal", number: "112", tel: "112" },
+  { label: "Police", number: "10111", tel: "10111" },
+  { label: "Ambulance", number: "10177", tel: "10177" },
+  { label: "Fire & emergency", number: "107", tel: "107" },
+  { label: "NSRI Sea Rescue", number: "087 094 9774", tel: "0870949774" },
+  { label: "Disaster Management", number: "080 911 4357", tel: "0809114357" },
+  { label: "Poisons Helpline", number: "0861 555 777", tel: "0861555777" },
+] };
+const PRIVATE_AMBULANCE_GROUP: Group = { cat: "Ambulance", sub: "Private (anywhere in SA)", items: [
+  { label: "ER24", number: "084 124", tel: "084124" },
+  { label: "Netcare 911", number: "082 911", tel: "082911" },
+] };
+const SUPPORT_GROUP: Group = { cat: "More help & support lines", sub: "national", items: [
+  { label: "Crime Stop", number: "0860 010 111", tel: "0860010111" },
+  { label: "Gender-based violence (GBV)", number: "0800 428 428", tel: "0800428428" },
+  { label: "SADAG Suicide Crisis", number: "0800 567 567", tel: "0800567567" },
+  { label: "Lifeline", number: "0861 322 322", tel: "0861322322" },
+  { label: "Childline", number: "116", tel: "116" },
+  { label: "Safe Schools", number: "0800 454 647", tel: "0800454647" },
+  { label: "Bureau of Missing Persons", number: "021 918 3512", tel: "0219183512" },
+] };
 
 const MY_NUMBERS_KEY = "aroundYouMyNumbers";
 const telHref = (n: string) => "tel:" + n.replace(/[^0-9+]/g, "");
@@ -92,8 +84,11 @@ export default function EmergencyButton({
   const [addr, setAddr] = useState("");  // best-effort nearest-area text (never required)
   const [copied, setCopied] = useState(false);
 
-  // Which category panels are expanded (Ambulance / Public open by default).
-  const [openCats, setOpenCats] = useState<Record<number, boolean>>({ 0: true });
+  // Which panels are expanded — keyed by a stable id (cat|sub) so the toggle
+  // state survives the area changing. Defaults come from each group's `open` flag.
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  // Manual area override ("" = use my GPS location).
+  const [manualKey, setManualKey] = useState<string>("");
   const [myOpen, setMyOpen] = useState(false);
 
   // Size the Plus Code as large as will fit the card width (all 11 characters).
@@ -184,6 +179,34 @@ export default function EmergencyButton({
 
   const catBorder = "#e6e7e4";
   const rowBorder = "rgba(210,30,30,0.28)";
+
+  // Resolve where to show local numbers for: a manually-picked area, else GPS.
+  const manualArea = manualKey ? AREAS.find((a) => a.key === manualKey) || null : null;
+  const locLat = manualArea ? manualArea.lat : coords ? parseFloat(coords.lat) : null;
+  const locLng = manualArea ? manualArea.lng : coords ? parseFloat(coords.lng) : null;
+  const area: Area | null = manualArea
+    ? manualArea
+    : locLat != null && locLng != null ? nearestArea(locLat, locLng) : null;
+
+  // National + private ambulance always show; then the area's local block (detailed
+  // if we have it, else the district fire line + nearest NSRI); then support.
+  const groups: Group[] = [NATIONAL_GROUP, PRIVATE_AMBULANCE_GROUP];
+  if (area) {
+    if (area.groups && area.groups.length) {
+      for (const g of area.groups) groups.push(g);
+    } else {
+      const d = DISTRICTS[area.district];
+      const local: Group = { cat: area.name, sub: d.name + " district", open: true, items: [d.fire] };
+      if (locLat != null && locLng != null) {
+        const n = nearestNsri(locLat, locLng);
+        if (n.km <= 75) local.items.push({ label: "NSRI " + n.nsri.name + " (nearest)", number: n.nsri.item.number, tel: n.nsri.item.tel });
+      }
+      groups.push(local);
+    }
+  }
+  groups.push(SUPPORT_GROUP);
+  const gid = (g: Group) => g.cat + "|" + g.sub;
+  const isOpen = (g: Group) => { const k = gid(g); return k in openMap ? openMap[k] : !!g.open; };
 
   return (
     <>
@@ -278,14 +301,31 @@ export default function EmergencyButton({
                 )}
               </div>
 
-              {/* CATEGORIES — tap a heading to open; Ambulance (Public) open first */}
-              {EMERGENCY_GROUPS.map((g, gi) => (
+              {/* CHOOSE YOUR AREA — GPS auto-selects; override here, or use when location is off */}
+              <div className="rounded-xl border px-3 py-2" style={{ borderColor: catBorder }}>
+                <label className="text-[11px] font-extrabold uppercase tracking-wide" style={{ color: "#6b7280" }}>Showing local numbers for</label>
+                <select
+                  value={manualKey}
+                  onChange={(e) => setManualKey(e.target.value)}
+                  className="w-full mt-1 rounded-md border px-2 py-2 text-sm font-semibold"
+                  style={{ borderColor: catBorder, color: "#111", background: "#fff" }}
+                >
+                  <option value="">📍 My location{!manualKey && area ? " — " + area.name : ""}</option>
+                  {AREAS.slice().sort((a, b) => a.name.localeCompare(b.name)).map((a) => (
+                    <option key={a.key} value={a.key}>{a.name}</option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-gray-400 mt-1">Pick your area if the location isn’t right, or if location is off.</p>
+              </div>
+
+              {/* CATEGORIES — National first (open); the local area block follows; support lines drop down */}
+              {groups.map((g) => (
                 <details
-                  key={gi}
+                  key={gid(g)}
                   className="ay-acc rounded-xl border"
                   style={{ borderColor: catBorder }}
-                  open={!!openCats[gi]}
-                  onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setOpenCats((s) => (s[gi] === o ? s : { ...s, [gi]: o })); }}
+                  open={isOpen(g)}
+                  onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setOpenMap((s) => (s[gid(g)] === o ? s : { ...s, [gid(g)]: o })); }}
                 >
                   <summary className="flex items-center justify-between px-3 py-3 cursor-pointer">
                     <span>

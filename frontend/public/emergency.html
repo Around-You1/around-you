@@ -11,7 +11,7 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; background:var(--bg); color:var(--ink);
     font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  body { padding: calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 96px); }
+  body { padding: calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 28px); }
   .wrap { max-width:560px; margin:0 auto; }
   header { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
   header img { width:44px; height:44px; border-radius:10px; }
@@ -23,6 +23,8 @@
   .title svg { width:22px; height:22px; fill:#fff; flex:none; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px;
     margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  details.card > summary { cursor:pointer; list-style:none; }
+  details.card > summary::-webkit-details-marker { display:none; }
   .cat { display:flex; align-items:baseline; gap:8px; margin-bottom:2px; flex-wrap:wrap; }
   .cat b { color:var(--red); font-size:1rem; font-weight:800; text-transform:uppercase; letter-spacing:.02em; }
   .cat span { color:var(--muted); font-size:.82rem; }
@@ -37,6 +39,11 @@
   .note { color:var(--muted); font-size:.82rem; line-height:1.5; margin:4px 2px 0; }
   .note b { color:var(--red); }
   .back { display:inline-block; margin-top:18px; color:var(--muted); text-decoration:none; font-size:.9rem; }
+  .gps { background:#fff5f5; border:1px solid rgba(210,30,30,.25); border-radius:10px; padding:8px 10px; margin-top:4px; text-align:center; }
+  .gps .lab { font-size:.68rem; font-weight:800; text-transform:uppercase; color:var(--red); }
+  .gps .co { font-size:1.25rem; font-weight:800; color:#0a0a0a; font-variant-numeric:tabular-nums; }
+  select#area-picker { width:100%; margin-top:6px; border:1px solid var(--line); border-radius:10px;
+    padding:11px; font-size:1rem; font-weight:700; background:#fff; color:var(--ink); }
   .addform { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
   .addform input { flex:1 1 130px; min-width:0; background:#fff; border:1px solid var(--line);
     color:var(--ink); border-radius:10px; padding:12px; font-size:1rem; }
@@ -45,158 +52,302 @@
     border-radius:10px; padding:12px 20px; font-size:1rem; cursor:pointer; }
   .mynum-del { flex:none; width:44px; background:#fff; border:1px solid var(--line); color:var(--muted);
     border-radius:10px; font-size:1.05rem; cursor:pointer; }
-  .sticky { position:fixed; left:0; right:0; bottom:0;
-    padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);
-    background:#fff; border-top:1px solid var(--line); display:flex; align-items:center; gap:12px; }
-  .sticky p { margin:0; font-weight:800; text-transform:uppercase; font-size:.85rem; line-height:1.15; color:var(--ink); }
-  .sticky a { margin-left:auto; background:var(--red); color:#fff; font-weight:800; text-decoration:none;
-    padding:12px 18px; border-radius:12px; font-size:1.05rem; white-space:nowrap; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <img src="/app-icon-512.png" alt="Around You" />
-    <div class="t"><b>Around You</b><span>St Helena Bay &middot; Emergency</span></div>
+    <div class="t"><b>Around You</b><span id="hdr-sub">Western Cape &middot; Emergency</span></div>
   </header>
 
   <div class="title">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Make an Emergency Call
   </div>
 
-      <div class="card">
-        <div class="cat"><b>Ambulance</b><span>Public</span></div>
-        <div class="item"><div class="meta"><div class="lbl">Public ambulance</div><div class="num">10177</div></div><a class="call" href="tel:10177"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="lbl">Vredenburg Hospital</div><div class="num">022 709 7200</div></div><a class="call" href="tel:0227097200"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-      </div>
+  <div class="card">
+    <div class="cat"><b>Your location</b><span>read or send to the operator</span></div>
+    <div id="loc-body" class="note">Getting your location…</div>
+    <div style="margin-top:10px">
+      <div class="cat"><b>Showing numbers for</b></div>
+      <select id="area-picker"></select>
+      <p class="note">Pick your area if the location isn’t right, or if location is off.</p>
+    </div>
+  </div>
 
-      <div class="card">
-        <div class="cat"><b>Ambulance</b><span>Private</span></div>
-        <div class="item"><div class="meta"><div class="lbl">ER24</div><div class="num">084 124</div></div><a class="call" href="tel:084124"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="lbl">Netcare 911</div><div class="num">082 911</div></div><a class="call" href="tel:082911"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-      </div>
+  <div id="emergency-numbers"></div>
 
-      <div class="card">
-        <div class="cat"><b>Police</b><span>SAPS St Helena Bay</span></div>
-        <div class="item"><div class="meta"><div class="num">022 736 8060</div></div><a class="call" href="tel:0227368060"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="num">022 736 8061</div></div><a class="call" href="tel:0227368061"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="num">022 736 8073</div></div><a class="call" href="tel:0227368073"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="lbl">If busy</div><div class="num">082 443 8384</div></div><a class="call" href="tel:0824438384"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
+  <div class="card">
+    <div class="cat"><b>My Numbers</b><span>your own contacts</span></div>
+    <div id="mynum-list"></div>
+    <form id="mynum-form" autocomplete="off">
+      <div class="addform">
+        <input id="mynum-name" type="text" placeholder="Name (e.g. My Doctor)" maxlength="40" />
+        <input id="mynum-number" type="tel" inputmode="tel" placeholder="Number" maxlength="24" />
+        <button type="submit">Add</button>
       </div>
+    </form>
+    <p class="note">Saved on this phone only. Add your own doctor, ambulance, vet, or anyone you'd want to reach fast.</p>
+  </div>
 
-      <div class="card">
-        <div class="cat"><b>Fire</b><span>SBM Fire Services</span></div>
-        <div class="item"><div class="meta"><div class="num">022 713 1815</div></div><a class="call" href="tel:0227131815"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="num">086 007 3473</div></div><a class="call" href="tel:0860073473"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-      </div>
-
-      <div class="card">
-        <div class="cat"><b>Emergency Vet</b><span>Langebaan and Vredenburg</span></div>
-        <div class="item"><div class="meta"><div class="num">063 112 8693</div></div><a class="call" href="tel:0631128693"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-      </div>
-
-      <div class="card">
-        <div class="cat"><b>NSRI</b><span>Sea Rescue</span></div>
-        <div class="item"><div class="meta"><div class="lbl">Station Saldanha</div><div class="num">022 714 1726</div></div><a class="call" href="tel:0227141726"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="lbl">NSRI national</div><div class="num">087 094 9774</div></div><a class="call" href="tel:0870949774"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-      </div>
-
-      <div class="card">
-        <div class="cat"><b>National</b><span>anywhere in SA</span></div>
-        <div class="item"><div class="meta"><div class="lbl">Police</div><div class="num">10111</div></div><a class="call" href="tel:10111"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="lbl">Ambulance</div><div class="num">10177</div></div><a class="call" href="tel:10177"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-        <div class="item"><div class="meta"><div class="lbl">Mobile emergency · works with no airtime or signal</div><div class="num">112</div></div><a class="call" href="tel:112"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg> Call</a></div>
-      </div>
-
-      <div class="card">
-        <div class="cat"><b>My Numbers</b><span>your own contacts</span></div>
-        <div id="mynum-list"></div>
-        <form id="mynum-form" autocomplete="off">
-          <div class="addform">
-            <input id="mynum-name" type="text" placeholder="Name (e.g. My Doctor)" maxlength="40" />
-            <input id="mynum-number" type="tel" inputmode="tel" placeholder="Number" maxlength="24" />
-            <button type="submit">Add</button>
-          </div>
-        </form>
-        <p class="note">Saved on this phone only. Add your own doctor, ambulance, vet, or anyone you'd want to reach fast.</p>
-      </div>
-
-  <p class="note">These numbers are for the St&nbsp;Helena&nbsp;Bay area — please confirm they are current before relying on them in a real emergency. <b>112</b> reaches emergency services from any mobile, even with no airtime or signal.</p>
+  <p class="note">The national numbers at the top work anywhere in South Africa; the local numbers follow your location. Please confirm numbers are current before relying on them. <b>112</b> reaches emergency services from any mobile, even with no airtime or signal.</p>
 
   <a class="back" href="/">&larr; Back to Around You</a>
 </div>
 
-<div class="sticky">
-  <p>Emergency?<br>Call SAPS</p>
-  <a href="tel:0227368060">022 736 8060</a>
-</div>
 
 <script>
 (function () {
-  try {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        function (pos) {
-          try { localStorage.setItem("aroundYouLastLocation", JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() })); } catch (e) {}
-        },
-        function () {},
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
-      );
-    }
-  } catch (e) {}
-})();
+  var PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg>';
+  var NN = "087 094 9774", NNT = "0870949774";
 
-(function () {
-  var PHONE = "<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.3 2.2z"/></svg>";
-  var KEY = "aroundYouMyNumbers";
-  var listEl = document.getElementById("mynum-list");
-  var form = document.getElementById("mynum-form");
-  var nameEl = document.getElementById("mynum-name");
-  var numEl = document.getElementById("mynum-number");
+  var DISTRICTS = {
+    westcoast:   { name: "West Coast",        fire: { label: "Fire & rescue (West Coast)",        number: "022 433 8700", tel: "0224338700" } },
+    winelands:   { name: "Cape Winelands",    fire: { label: "Fire & rescue (Cape Winelands)",    number: "021 887 4446", tel: "0218874446" } },
+    overberg:    { name: "Overberg",          fire: { label: "Fire & rescue (Overberg)",          number: "028 425 1690", tel: "0284251690" } },
+    gardenroute: { name: "Garden Route",      fire: { label: "Fire & rescue (Garden Route)",      number: "044 805 5071", tel: "0448055071" } },
+    karoo:       { name: "Central Karoo",     fire: { label: "Fire & rescue (Central Karoo)",     number: "023 414 2603", tel: "0234142603" } },
+    capetown:    { name: "City of Cape Town", fire: { label: "Fire & rescue (City of Cape Town)", number: "021 480 7700", tel: "0214807700" } }
+  };
 
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
-  function store(arr) { try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {} }
+  var NSRI = [
+    { name:"Lambert's Bay", lat:-32.09, lng:18.30, number:NN, tel:NNT },
+    { name:"St Helena Bay", lat:-32.74, lng:18.01, number:"082 757 2154", tel:"0827572154" },
+    { name:"Mykonos / Saldanha", lat:-33.05, lng:17.96, number:"022 714 1726", tel:"0227141726" },
+    { name:"Yzerfontein", lat:-33.34, lng:18.15, number:NN, tel:NNT },
+    { name:"Melkbosstrand", lat:-33.72, lng:18.44, number:NN, tel:NNT },
+    { name:"Table Bay", lat:-33.90, lng:18.42, number:"021 449 3500", tel:"0214493500" },
+    { name:"Bakoven", lat:-33.96, lng:18.37, number:NN, tel:NNT },
+    { name:"Hout Bay", lat:-34.05, lng:18.35, number:NN, tel:NNT },
+    { name:"Kommetjie", lat:-34.13, lng:18.33, number:NN, tel:NNT },
+    { name:"Simon's Town", lat:-34.19, lng:18.43, number:NN, tel:NNT },
+    { name:"Strandfontein", lat:-34.09, lng:18.56, number:NN, tel:NNT },
+    { name:"Gordon's Bay", lat:-34.16, lng:18.86, number:NN, tel:NNT },
+    { name:"Kleinmond", lat:-34.34, lng:19.03, number:NN, tel:NNT },
+    { name:"Hermanus", lat:-34.42, lng:19.24, number:NN, tel:NNT },
+    { name:"Gansbaai", lat:-34.58, lng:19.35, number:NN, tel:NNT },
+    { name:"Agulhas", lat:-34.83, lng:20.01, number:NN, tel:NNT },
+    { name:"Witsand", lat:-34.40, lng:20.84, number:NN, tel:NNT },
+    { name:"Still Bay", lat:-34.37, lng:21.42, number:NN, tel:NNT },
+    { name:"Mossel Bay", lat:-34.18, lng:22.15, number:"044 604 6271", tel:"0446046271" },
+    { name:"Wilderness", lat:-33.99, lng:22.58, number:NN, tel:NNT },
+    { name:"Knysna", lat:-34.08, lng:23.05, number:NN, tel:NNT },
+    { name:"Plettenberg Bay", lat:-34.05, lng:23.37, number:NN, tel:NNT }
+  ];
+
+  var SHB_GROUPS = [
+    { cat:"Ambulance", sub:"Public (St Helena Bay)", open:true, items:[
+      { label:"Public ambulance", number:"10177", tel:"10177" },
+      { label:"Vredenburg Hospital", number:"022 709 7200", tel:"0227097200" } ] },
+    { cat:"Police", sub:"SAPS St Helena Bay", items:[
+      { number:"022 736 8060", tel:"0227368060" }, { number:"022 736 8061", tel:"0227368061" },
+      { number:"022 736 8073", tel:"0227368073" }, { label:"If busy", number:"082 443 8384", tel:"0824438384" } ] },
+    { cat:"Fire", sub:"SBM Fire Services", items:[
+      { number:"022 713 1815", tel:"0227131815" }, { number:"086 007 3473", tel:"0860073473" } ] },
+    { cat:"Emergency Vet", sub:"Langebaan and Vredenburg", items:[ { number:"063 112 8693", tel:"0631128693" } ] },
+    { cat:"NSRI", sub:"Sea Rescue", items:[
+      { label:"Station St Helena Bay", number:"082 757 2154", tel:"0827572154" },
+      { label:"Station Saldanha", number:"022 714 1726", tel:"0227141726" },
+      { label:"NSRI national", number:"087 094 9774", tel:"0870949774" } ] }
+  ];
+
+  var AREAS = [
+    { key:"sthelenabay", name:"St Helena Bay", district:"westcoast", lat:-32.76, lng:18.02, groups:SHB_GROUPS },
+    { key:"vredenburg", name:"Vredenburg", district:"westcoast", lat:-32.91, lng:17.99 },
+    { key:"saldanha", name:"Saldanha", district:"westcoast", lat:-33.01, lng:17.94 },
+    { key:"langebaan", name:"Langebaan", district:"westcoast", lat:-33.09, lng:18.03 },
+    { key:"paternoster", name:"Paternoster", district:"westcoast", lat:-32.81, lng:17.89 },
+    { key:"velddrif", name:"Velddrif", district:"westcoast", lat:-32.78, lng:18.16 },
+    { key:"lambertsbay", name:"Lambert's Bay", district:"westcoast", lat:-32.09, lng:18.30 },
+    { key:"clanwilliam", name:"Clanwilliam", district:"westcoast", lat:-32.18, lng:18.89 },
+    { key:"vredendal", name:"Vredendal", district:"westcoast", lat:-31.67, lng:18.50 },
+    { key:"malmesbury", name:"Malmesbury", district:"westcoast", lat:-33.46, lng:18.73 },
+    { key:"darling", name:"Darling", district:"westcoast", lat:-33.38, lng:18.38 },
+    { key:"stellenbosch", name:"Stellenbosch", district:"winelands", lat:-33.93, lng:18.86 },
+    { key:"paarl", name:"Paarl", district:"winelands", lat:-33.73, lng:18.96 },
+    { key:"wellington", name:"Wellington", district:"winelands", lat:-33.64, lng:19.01 },
+    { key:"worcester", name:"Worcester", district:"winelands", lat:-33.65, lng:19.45 },
+    { key:"ceres", name:"Ceres", district:"winelands", lat:-33.37, lng:19.31 },
+    { key:"robertson", name:"Robertson", district:"winelands", lat:-33.80, lng:19.88 },
+    { key:"hermanus", name:"Hermanus", district:"overberg", lat:-34.42, lng:19.24 },
+    { key:"gansbaai", name:"Gansbaai", district:"overberg", lat:-34.58, lng:19.35 },
+    { key:"kleinmond", name:"Kleinmond", district:"overberg", lat:-34.34, lng:19.03 },
+    { key:"caledon", name:"Caledon", district:"overberg", lat:-34.23, lng:19.43 },
+    { key:"bredasdorp", name:"Bredasdorp", district:"overberg", lat:-34.53, lng:20.04 },
+    { key:"swellendam", name:"Swellendam", district:"overberg", lat:-34.02, lng:20.44 },
+    { key:"mosselbay", name:"Mossel Bay", district:"gardenroute", lat:-34.18, lng:22.15 },
+    { key:"george", name:"George", district:"gardenroute", lat:-33.96, lng:22.46 },
+    { key:"knysna", name:"Knysna", district:"gardenroute", lat:-34.04, lng:23.05 },
+    { key:"plettenbergbay", name:"Plettenberg Bay", district:"gardenroute", lat:-34.05, lng:23.37 },
+    { key:"oudtshoorn", name:"Oudtshoorn", district:"gardenroute", lat:-33.59, lng:22.20 },
+    { key:"riversdale", name:"Riversdale", district:"gardenroute", lat:-34.09, lng:21.26 },
+    { key:"beaufortwest", name:"Beaufort West", district:"karoo", lat:-32.36, lng:22.58 },
+    { key:"laingsburg", name:"Laingsburg", district:"karoo", lat:-33.20, lng:20.85 },
+    { key:"princealbert", name:"Prince Albert", district:"karoo", lat:-33.22, lng:22.03 },
+    { key:"capetown", name:"Cape Town", district:"capetown", lat:-33.92, lng:18.42 },
+    { key:"bellville", name:"Bellville", district:"capetown", lat:-33.90, lng:18.63 },
+    { key:"somersetwest", name:"Somerset West", district:"capetown", lat:-34.08, lng:18.85 },
+    { key:"simonstown", name:"Simon's Town", district:"capetown", lat:-34.19, lng:18.43 },
+    { key:"houtbay", name:"Hout Bay", district:"capetown", lat:-34.05, lng:18.35 },
+    { key:"atlantis", name:"Atlantis", district:"capetown", lat:-33.57, lng:18.49 }
+  ];
+
+  var NATIONAL_GROUP = { cat:"National", sub:"works anywhere in SA", open:true, items:[
+    { label:"Mobile emergency · works with no airtime or signal", number:"112", tel:"112" },
+    { label:"Police", number:"10111", tel:"10111" },
+    { label:"Ambulance", number:"10177", tel:"10177" },
+    { label:"Fire & emergency", number:"107", tel:"107" },
+    { label:"NSRI Sea Rescue", number:"087 094 9774", tel:"0870949774" },
+    { label:"Disaster Management", number:"080 911 4357", tel:"0809114357" },
+    { label:"Poisons Helpline", number:"0861 555 777", tel:"0861555777" } ] };
+  var PRIVATE_AMBULANCE_GROUP = { cat:"Ambulance", sub:"Private (anywhere in SA)", items:[
+    { label:"ER24", number:"084 124", tel:"084124" },
+    { label:"Netcare 911", number:"082 911", tel:"082911" } ] };
+  var SUPPORT_GROUP = { cat:"More help & support lines", sub:"national", items:[
+    { label:"Crime Stop", number:"0860 010 111", tel:"0860010111" },
+    { label:"Gender-based violence (GBV)", number:"0800 428 428", tel:"0800428428" },
+    { label:"SADAG Suicide Crisis", number:"0800 567 567", tel:"0800567567" },
+    { label:"Lifeline", number:"0861 322 322", tel:"0861322322" },
+    { label:"Childline", number:"116", tel:"116" },
+    { label:"Safe Schools", number:"0800 454 647", tel:"0800454647" },
+    { label:"Bureau of Missing Persons", number:"021 918 3512", tel:"0219183512" } ] };
+
+  function distanceKm(aLat, aLng, bLat, bLng) {
+    var R = 6371, dLat = (bLat-aLat)*Math.PI/180, dLng = (bLng-aLng)*Math.PI/180;
+    var la1 = aLat*Math.PI/180, la2 = bLat*Math.PI/180;
+    var h = Math.pow(Math.sin(dLat/2),2) + Math.cos(la1)*Math.cos(la2)*Math.pow(Math.sin(dLng/2),2);
+    return 2*R*Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function nearestArea(lat, lng) {
+    var best = AREAS[0], bd = Infinity;
+    AREAS.forEach(function(a){ var d = distanceKm(lat,lng,a.lat,a.lng); if (d<bd){bd=d;best=a;} });
+    return best;
+  }
+  function nearestNsri(lat, lng) {
+    var best = NSRI[0], bd = Infinity;
+    NSRI.forEach(function(s){ var d = distanceKm(lat,lng,s.lat,s.lng); if (d<bd){bd=d;best=s;} });
+    return { nsri: best, km: bd };
+  }
   function telHref(n) { return "tel:" + String(n).replace(/[^0-9+]/g, ""); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 
-  function render() {
-    var arr = load();
-    listEl.innerHTML = "";
-    if (!arr.length) {
-      var p = document.createElement("p");
-      p.className = "note";
-      p.style.margin = "0";
-      p.textContent = "No saved numbers yet — add one below.";
-      listEl.appendChild(p);
-      return;
+  function buildGroups(area, lat, lng) {
+    var groups = [NATIONAL_GROUP, PRIVATE_AMBULANCE_GROUP];
+    if (area) {
+      if (area.groups && area.groups.length) {
+        area.groups.forEach(function(g){ groups.push(g); });
+      } else {
+        var d = DISTRICTS[area.district];
+        var local = { cat: area.name, sub: d.name + " district", open:true, items:[ d.fire ] };
+        if (lat != null && lng != null) {
+          var n = nearestNsri(lat, lng);
+          if (n.km <= 75) local.items.push({ label:"NSRI " + n.nsri.name + " (nearest)", number:n.nsri.number, tel:n.nsri.tel });
+        }
+        groups.push(local);
+      }
     }
-    arr.forEach(function (it, i) {
-      var row = document.createElement("div");
-      row.className = "item";
-      row.innerHTML =
-        "<div class='meta'><div class='lbl'>" + esc(it.name) + "</div><div class='num'>" + esc(it.number) + "</div></div>" +
-        "<a class='call' href='" + telHref(it.number) + "'>" + PHONE + " Call</a>" +
-        "<button type='button' class='mynum-del' aria-label='Delete'>&#10005;</button>";
-      row.querySelector(".mynum-del").onclick = function () { var cur = load(); cur.splice(i, 1); store(cur); render(); };
-      listEl.appendChild(row);
-    });
+    groups.push(SUPPORT_GROUP);
+    return groups;
   }
 
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var name = (nameEl.value || "").trim();
-    var number = (numEl.value || "").trim();
-    nameEl.style.borderColor = ""; numEl.style.borderColor = "";
-    if (!name) { nameEl.style.borderColor = "#dc2626"; nameEl.focus(); return; }
-    if (!number) { numEl.style.borderColor = "#dc2626"; numEl.focus(); return; }
-    var arr = load();
-    arr.push({ name: name, number: number });
-    store(arr);
-    nameEl.value = ""; numEl.value = "";
-    render();
-  });
+  function itemHtml(it) {
+    return '<div class="item"><div class="meta">' +
+      (it.label ? '<div class="lbl">' + esc(it.label) + '</div>' : '') +
+      '<div class="num">' + esc(it.number) + '</div></div>' +
+      '<a class="call" href="' + telHref(it.tel) + '">' + PHONE + ' Call</a></div>';
+  }
+  function groupHtml(g) {
+    var open = g.open ? ' open' : '';
+    var items = g.items.map(itemHtml).join('');
+    return '<details class="card"' + open + '><summary class="cat"><b>' + esc(g.cat) + '</b> <span>' + esc(g.sub) + '</span></summary><div>' + items + '</div></details>';
+  }
+  function renderGroups(area, lat, lng) {
+    var groups = buildGroups(area, lat, lng);
+    document.getElementById("emergency-numbers").innerHTML = groups.map(groupHtml).join('');
+    var sub = document.getElementById("hdr-sub");
+    if (sub && area) sub.textContent = area.name + " · Emergency";
+  }
 
-  render();
+  // State
+  var manualKey = "", lastCoords = null;
+
+  function activeArea() {
+    if (manualKey) { for (var i=0;i<AREAS.length;i++) if (AREAS[i].key===manualKey) return AREAS[i]; }
+    if (lastCoords) return nearestArea(lastCoords.lat, lastCoords.lng);
+    return null;
+  }
+  function rerender() {
+    var a = activeArea();
+    var lat = manualKey ? (a ? a.lat : null) : (lastCoords ? lastCoords.lat : null);
+    var lng = manualKey ? (a ? a.lng : null) : (lastCoords ? lastCoords.lng : null);
+    renderGroups(a, lat, lng);
+  }
+
+  // Build the area picker
+  (function(){
+    var sel = document.getElementById("area-picker");
+    var opts = '<option value="">📍 Use my location</option>';
+    AREAS.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).forEach(function(a){
+      opts += '<option value="' + a.key + '">' + esc(a.name) + '</option>';
+    });
+    sel.innerHTML = opts;
+    sel.addEventListener("change", function(){ manualKey = sel.value; rerender(); });
+  })();
+
+  // Initial render (national + private + support) before location resolves
+  rerender();
+
+  // Location
+  (function(){
+    var body = document.getElementById("loc-body");
+    if (!navigator.geolocation) { body.textContent = "Location isn't available on this device — you can still call below."; return; }
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        lastCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        try { localStorage.setItem("aroundYouLastLocation", JSON.stringify({ lat: lastCoords.lat, lng: lastCoords.lng, at: Date.now() })); } catch (e) {}
+        var la = lastCoords.lat.toFixed(6), lo = lastCoords.lng.toFixed(6);
+        body.innerHTML = '<div class="gps"><div class="lab">GPS coordinates — read these to the operator</div>' +
+          '<div class="co">' + la + '</div><div class="co">' + lo + '</div></div>';
+        if (!manualKey) rerender();
+      },
+      function () { body.innerHTML = 'Location is off — turn it on to show local numbers, or pick your area below. <b>112</b> works anywhere.'; },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+    );
+  })();
+
+  // My Numbers (saved on this phone only)
+  (function () {
+    var KEY = "aroundYouMyNumbers";
+    var listEl = document.getElementById("mynum-list");
+    var form = document.getElementById("mynum-form");
+    var nameEl = document.getElementById("mynum-name");
+    var numEl = document.getElementById("mynum-number");
+    function load() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+    function store(arr) { try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {} }
+    function render() {
+      var arr = load(); listEl.innerHTML = "";
+      if (!arr.length) { var p = document.createElement("p"); p.className = "note"; p.style.margin = "0";
+        p.textContent = "No saved numbers yet — add one below."; listEl.appendChild(p); return; }
+      arr.forEach(function (it, i) {
+        var row = document.createElement("div"); row.className = "item";
+        row.innerHTML = "<div class='meta'><div class='lbl'>" + esc(it.name) + "</div><div class='num'>" + esc(it.number) + "</div></div>" +
+          "<a class='call' href='" + telHref(it.number) + "'>" + PHONE + " Call</a>" +
+          "<button type='button' class='mynum-del' aria-label='Delete'>&#10005;</button>";
+        row.querySelector(".mynum-del").onclick = function () { var cur = load(); cur.splice(i, 1); store(cur); render(); };
+        listEl.appendChild(row);
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = (nameEl.value || "").trim(), number = (numEl.value || "").trim();
+      nameEl.style.borderColor = ""; numEl.style.borderColor = "";
+      if (!name) { nameEl.style.borderColor = "#dc2626"; nameEl.focus(); return; }
+      if (!number) { numEl.style.borderColor = "#dc2626"; numEl.focus(); return; }
+      var arr = load(); arr.push({ name: name, number: number }); store(arr);
+      nameEl.value = ""; numEl.value = ""; render();
+    });
+    render();
+  })();
 })();
 </script>
 </body>
